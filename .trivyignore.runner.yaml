@@ -42,3 +42,9 @@ vulnerabilities:
   - id: CVE-2026-119379
     expired_at: 2026-12-20
     statement: "Owner 2026-11-20: libsqlite3-0, no trixie fix. Same exposure as CVE-2026-119373."
+  - id: CVE-2026-107494
+    expired_at: 2026-12-20
+    statement: "Owner 2026-12-01: openssl/libssl3t64/openssl-provider-legacy on the runner only (fix_deferred). CMD is node apps/web/server.js; app does not terminate QUIC."
+  - id: CVE-2026-124709
+    expired_at: 2026-12-20
+    statement: "Owner 2026-12-01: openssl family on the runner only (fix_deferred). Same exposure as CVE-2026-107494."
