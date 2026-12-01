@@ -46,12 +46,13 @@
   --shadow-elevated: 0 8px 24px rgba(15, 23, 42, 0.1);
   --shadow-clinical: 0 0 0 1px rgba(2, 132, 199, 0.1), 0 4px 16px rgba(2, 132, 199, 0.08);
 
-  --font-sans: var(--font-inter), "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-manrope), "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-source-serif), "Iowan Old Style", "Palatino Linotype", serif;
   --font-mono: var(--font-jetbrains-mono), "SF Mono", "Fira Code", monospace;
 
   --ease-clinical: cubic-bezier(0.32, 0.72, 0.32, 1);
 }
+
 
 :root {
   --brand: #b30303;
@@ -88,9 +89,11 @@
   --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.1);
   --shadow-xl: 0 12px 40px rgba(15, 23, 42, 0.12);
 
-  --font-sans: var(--font-inter), "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-manrope), "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-source-serif), "Iowan Old Style", "Palatino Linotype", serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", "SF Mono", "Fira Code", monospace;
 }
+
 
 html {
   height: 100%;
@@ -108,7 +111,9 @@ body {
   display: flex;
   flex-direction: column;
   color: var(--text);
-  background: var(--surface);
+  background:
+    radial-gradient(900px 420px at 100% -10%, rgba(179, 3, 3, 0.05), transparent 55%),
+    linear-gradient(180deg, #f4f5f7 0%, #eef0f3 100%);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
@@ -145,6 +150,37 @@ select,
 textarea,
 button {
   font-family: var(--font-sans);
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mr-tape-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1);
+  }
+}
+
+@keyframes mr-tape-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media print {

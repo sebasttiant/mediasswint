@@ -7,6 +7,9 @@ name: CI (PR)
 
 on:
   pull_request:
+    # edited: base-branch retarget (stacked → main) must re-run checks.
+    # Default types omit edited, so chain merges looked "empty"/broken.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
     branches: [main]
     paths:
       - "apps/**"

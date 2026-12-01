@@ -6,6 +6,8 @@ name: Gitleaks
 
 on:
   pull_request:
+    # edited: stacked PR retarget onto main must re-scan.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
     branches: [main]
 
 concurrency:
