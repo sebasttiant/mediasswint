@@ -265,13 +265,13 @@ export function MrGuide({
   const { width: W, height: H } = FIGURE;
   const sideLabel = side === "right" ? "derecha" : "izquierda";
   // Base shows all paper reds. Hide pending; mint-cover filled; leave active uncovered.
-  const tapeOverlays = slots.flatMap((slot) => {
+  const tapeOverlays: Array<{ slot: Slot; tone: "filled" | "hide" }> = [];
+  for (const slot of slots) {
     const filled = (valuesByKey[slot.key] ?? "").trim().length > 0;
     const active = slot.markerId === activeMarkerId;
-    if (active) return [];
-    if (filled) return [{ slot, tone: "filled" as const }];
-    return [{ slot, tone: "hide" as const }];
-  });
+    if (active) continue;
+    tapeOverlays.push({ slot, tone: filled ? "filled" : "hide" });
+  }
 
   return (
     <div className="w-full overflow-visible" data-mr-guide="true" data-mr-side={side}>
