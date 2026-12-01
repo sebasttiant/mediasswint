@@ -4,10 +4,10 @@
   "private": true,
   "description": "Software Interno Medias Elasticas - monorepo",
   "engines": {
-    "node": ">=26.13.1 <27",
-    "pnpm": ">=12.21.0 <13"
+    "node": ">=26.14.0 <27",
+    "pnpm": ">=12.25.1 <13"
   },
-  "packageManager": "pnpm@12.21.0",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "prepare": "husky",
     "lint": "pnpm --filter @mediasswint/web lint",

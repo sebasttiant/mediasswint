@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1.7
 # ------------------------------------------------------------
 # mediasswint - web (Next.js 16) - multi-stage
-# Base: Debian 13 (trixie) slim + Node 26.13.1 LTS (Lithium)
+# Base: Debian 13 (trixie) slim + Node 26.14.0 LTS (Lithium)
 # Index digest pins the multi-arch tag; BuildKit resolves the
 # matching platform manifest (linux/amd64 or arm64).
 # ------------------------------------------------------------
 
-ARG NODE_IMAGE=node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+ARG NODE_IMAGE=node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 # PNPM_VERSION must match root package.json packageManager.
-ARG PNPM_VERSION=12.21.0
+ARG PNPM_VERSION=12.25.1
 
 # ---------- base ----------
 FROM ${NODE_IMAGE} AS base
