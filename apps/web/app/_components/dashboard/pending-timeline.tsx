@@ -10,8 +10,8 @@ type PendingTimelineProps = {
 
 const KIND_BADGE: Record<string, { label: string; variant: BadgeVariant }> = {
   PAYMENT: { label: "Cobro", variant: "warning" },
-  PRODUCTION: { label: "Producción", variant: "info" },
-  MEASUREMENT: { label: "Medición", variant: "violet" },
+  PRODUCTION: { label: "Producción", variant: "neutral" },
+  MEASUREMENT: { label: "Medición", variant: "brand" },
 };
 
 function timeAgo(date: Date): string {
@@ -37,32 +37,26 @@ export function PendingTimeline({ items }: PendingTimelineProps) {
   }
 
   return (
-    <ol className="relative space-y-0">
-      {items.map((item, idx) => {
+    <ul className="divide-y divide-slate-100">
+      {items.map((item) => {
         const badge = KIND_BADGE[item.kind] ?? { label: item.kind, variant: "neutral" as BadgeVariant };
-        const isLast = idx === items.length - 1;
 
         return (
-          <li key={item.id} className="relative flex gap-4 pb-5 last:pb-0">
-            {!isLast && (
-              <span className="absolute left-3 top-8 h-full w-px bg-slate-200" aria-hidden="true" />
-            )}
-            <span className="relative mt-1 h-6 w-6 shrink-0 rounded-full border-2 border-slate-300 bg-white" />
-
-            <div className="min-w-0 flex-1 pt-0.5">
+          <li key={item.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={badge.variant}>{badge.label}</Badge>
                 <span className="text-xs text-slate-400">{timeAgo(item.createdAt)}</span>
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-slate-800">{item.title}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{item.description}</p>
-              <Button href={item.href} variant="link" size="sm" className="mt-1.5">
-                {item.actionLabel} →
-              </Button>
+              <p className="text-base font-semibold text-slate-900">{item.title}</p>
+              <p className="text-sm leading-relaxed text-slate-500">{item.description}</p>
             </div>
+            <Button href={item.href} variant="link" size="sm" className="self-start sm:self-center">
+              {item.actionLabel} →
+            </Button>
           </li>
         );
       })}
-    </ol>
+    </ul>
   );
 }
