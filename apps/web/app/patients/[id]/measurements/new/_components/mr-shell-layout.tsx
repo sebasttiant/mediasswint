@@ -58,7 +58,9 @@ export function MrShellLayout({
   footer,
 }: MrShellLayoutProps) {
   const fields = buildMrFields(snapshot);
-  const [legSide, setLegSide] = useState<MrGuideSide>("right");
+  const [manualLegSide, setManualLegSide] = useState<MrGuideSide>("right");
+  const derivedLegSide = sideFromFieldKey(fields, activeFieldKey);
+  const legSide = derivedLegSide ?? manualLegSide;
 
   const stripItems = useMemo(
     () =>
@@ -67,11 +69,6 @@ export function MrShellLayout({
       ),
     [snapshot, legSide],
   );
-
-  useEffect(() => {
-    const fromActive = sideFromFieldKey(fields, activeFieldKey);
-    if (fromActive) setLegSide(fromActive);
-  }, [activeFieldKey, fields]);
 
   // Start measuring the first empty contorno so the tape is ready immediately.
   useEffect(() => {
@@ -82,6 +79,19 @@ export function MrShellLayout({
     onMarkerActivate(nextKey);
     onFocus(nextKey);
   }, [activeFieldKey, fields, valuesByKey, legSide, onMarkerActivate, onFocus]);
+
+  useEffect(() => {
+    if (!activeFieldKey || typeof document === "undefined") return;
+    const active = document.activeElement;
+    // Keep focus if the user is already typing in a guide cuadro.
+    if (active instanceof HTMLElement && active.closest("[data-mr-guide='true']")) return;
+    const sticky = document.getElementById(`mr-active-${activeFieldKey}`);
+    if (sticky instanceof HTMLElement) {
+      sticky.focus();
+      return;
+    }
+    focusMrField(activeFieldKey, document);
+  }, [activeFieldKey]);
 
   if (fields.length === 0) {
     return (
@@ -129,21 +139,8 @@ export function MrShellLayout({
     onFocus(key);
   }
 
-  useEffect(() => {
-    if (!activeFieldKey || typeof document === "undefined") return;
-    const active = document.activeElement;
-    // Keep focus if the user is already typing in a guide cuadro.
-    if (active instanceof HTMLElement && active.closest("[data-mr-guide='true']")) return;
-    const sticky = document.getElementById(`mr-active-${activeFieldKey}`);
-    if (sticky instanceof HTMLElement) {
-      sticky.focus();
-      return;
-    }
-    focusMrField(activeFieldKey, document);
-  }, [activeFieldKey]);
-
   function selectLeg(side: MrGuideSide) {
-    setLegSide(side);
+    setManualLegSide(side);
     const nextKey = firstEmptyMrGuideFieldKey(fields, valuesByKey, side);
     if (nextKey) activate(nextKey);
   }
