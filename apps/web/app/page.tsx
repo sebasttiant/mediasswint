@@ -10,8 +10,10 @@ import { AppShell } from "./_components/app-shell/app-shell";
 import { Button } from "./_components/ui/button";
 import { Card, CardBody, CardHeader } from "./_components/ui/card";
 import { Avatar } from "./_components/dashboard/avatar";
+import { DashboardWelcome } from "./_components/dashboard/dashboard-welcome";
 import { DataTable, type DataTableColumn } from "./_components/dashboard/data-table";
 import { PendingTimeline } from "./_components/dashboard/pending-timeline";
+import { QuickActions } from "./_components/dashboard/quick-actions";
 import { StatusBadge } from "./_components/dashboard/status-badge";
 import type { DashboardMeasurement, DashboardOperation, DashboardPatient } from "@/lib/dashboard";
 import { formatClinicDate } from "@/lib/datetime";
@@ -140,13 +142,19 @@ const OPERATION_COLUMNS: DataTableColumn<DashboardOperation>[] = [
     key: "total",
     header: "Total",
     align: "right",
-    render: (row) => <span className="font-mono font-semibold tabular-nums text-slate-800">{formatCurrency(row.totalAmount)}</span>,
+    render: (row) => (
+      <span className="font-mono font-semibold tabular-nums text-slate-800">
+        {formatCurrency(row.totalAmount)}
+      </span>
+    ),
   },
   {
     key: "deposit",
     header: "Abono",
     align: "right",
-    render: (row) => <span className="font-mono tabular-nums text-slate-500">{formatCurrency(row.depositPaid)}</span>,
+    render: (row) => (
+      <span className="font-mono tabular-nums text-slate-500">{formatCurrency(row.depositPaid)}</span>
+    ),
   },
 ];
 
@@ -167,25 +175,21 @@ export default async function DashboardPage() {
   return (
     <AppShell
       currentPath="/"
-      description="Resumen operativo del día."
+      description="Pacientes, mediciones y operaciones del día — claro y a mano."
       kicker="MEDIASSWINT · Gestión Interna"
       title="Panel de gestión"
       role={user.role}
       userLabel={user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido"}
     >
-      <div className="space-y-6">
-        {/* KPI grid */}
-        <section aria-label="Indicadores clave" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard icon="users" iconClassName="bg-clinical-50 text-clinical-600" label="Pacientes totales" value={data.totalPatients} />
-          <KpiCard icon="calendar" iconClassName="bg-brand/10 text-brand" label="Creados hoy" value={data.patientsCreatedTodayCount} />
-          <KpiCard icon="briefcase" iconClassName="bg-amber-50 text-amber-600" label="Operaciones activas" value={data.activeOperationsCount} />
-          <KpiCard icon="alertCircle" iconClassName="bg-orange-50 text-orange-500" label="Mediciones abiertas" value={data.openMeasurementDraftsCount} />
-          <KpiCard icon="activity" iconClassName="bg-emerald-50 text-emerald-600" label="Finalizadas hoy" value={data.completedMeasurementsTodayCount} />
-          <KpiCard icon="dollarSign" iconClassName="bg-mint-50 text-mint-600" label="Total abonado" value={formatCurrency(data.totalDeposits)} />
-          <KpiCard icon="trendingUp" iconClassName="bg-violet-50 text-violet-600" label="Saldo pendiente" value={formatCurrency(data.totalPendingBalance)} />
-        </section>
+      <div className="space-y-8">
+        <DashboardWelcome
+          userName={user.fullName}
+          openDrafts={data.openMeasurementDraftsCount}
+          activeOperations={data.activeOperationsCount}
+        />
 
-        {/* Hero: today's work + quick actions */}
+        <QuickActions />
+
         <section aria-label="Trabajo del día" className="grid gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-2">
             <CardHeader
@@ -198,21 +202,21 @@ export default async function DashboardPage() {
             />
             <CardBody className="space-y-6">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Saldos por cobrar</p>
-                  <strong className="mt-1 block font-display text-3xl font-bold leading-none tabular-nums text-brand">
+                <div className="rounded-2xl bg-slate-50 px-4 py-4">
+                  <p className="text-sm font-medium text-slate-500">Saldos por cobrar</p>
+                  <strong className="mt-2 block font-display text-4xl font-bold leading-none tabular-nums text-brand">
                     {data.pendingWork.paymentFollowUpsCount}
                   </strong>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Producción / entrega</p>
-                  <strong className="mt-1 block font-display text-3xl font-bold leading-none tabular-nums text-clinical-600">
+                <div className="rounded-2xl bg-slate-50 px-4 py-4">
+                  <p className="text-sm font-medium text-slate-500">Producción / entrega</p>
+                  <strong className="mt-2 block font-display text-4xl font-bold leading-none tabular-nums text-slate-900">
                     {data.pendingWork.productionFollowUpsCount}
                   </strong>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Mediciones a continuar</p>
-                  <strong className="mt-1 block font-display text-3xl font-bold leading-none tabular-nums text-violet-600">
+                <div className="rounded-2xl bg-slate-50 px-4 py-4">
+                  <p className="text-sm font-medium text-slate-500">Mediciones a continuar</p>
+                  <strong className="mt-2 block font-display text-4xl font-bold leading-none tabular-nums text-slate-900">
                     {data.pendingWork.draftMeasurementsCount}
                   </strong>
                 </div>
@@ -223,22 +227,54 @@ export default async function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Acciones rápidas" />
-            <CardBody className="flex flex-col gap-3">
-              <Button href="/patients" variant="primary" className="w-full">
-                Buscar o crear paciente
-              </Button>
-              <Button href="/patients" variant="secondary" className="w-full">
-                Iniciar medición
-              </Button>
-              <Button href="/operations" variant="secondary" className="w-full">
-                Cola de operaciones
+            <CardHeader title="Caja del día" />
+            <CardBody className="space-y-4">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Total abonado</p>
+                <p className="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">
+                  {formatCurrency(data.totalDeposits)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-50 px-4 py-3.5">
+                <p className="text-sm font-medium text-slate-500">Saldo pendiente</p>
+                <p className="mt-1 font-display text-2xl font-bold tabular-nums text-brand">
+                  {formatCurrency(data.totalPendingBalance)}
+                </p>
+              </div>
+              <Button href="/finance" variant="secondary" className="min-h-11 w-full">
+                Abrir caja
               </Button>
             </CardBody>
           </Card>
         </section>
 
-        {/* Recent activity */}
+        <section aria-label="Indicadores clave" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            icon="users"
+            iconClassName="bg-slate-100 text-slate-700"
+            label="Pacientes totales"
+            value={data.totalPatients}
+          />
+          <KpiCard
+            icon="calendar"
+            iconClassName="bg-brand/10 text-brand"
+            label="Creados hoy"
+            value={data.patientsCreatedTodayCount}
+          />
+          <KpiCard
+            icon="activity"
+            iconClassName="bg-slate-100 text-slate-700"
+            label="Finalizadas hoy"
+            value={data.completedMeasurementsTodayCount}
+          />
+          <KpiCard
+            icon="briefcase"
+            iconClassName="bg-slate-100 text-slate-700"
+            label="Operaciones activas"
+            value={data.activeOperationsCount}
+          />
+        </section>
+
         <section aria-label="Actividad reciente" className="grid gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader
@@ -279,7 +315,6 @@ export default async function DashboardPage() {
           </Card>
         </section>
 
-        {/* Recent operations */}
         <section aria-label="Operaciones recientes">
           <Card>
             <CardHeader title="Operaciones recientes" />

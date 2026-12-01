@@ -45,7 +45,7 @@ export function KpiCard({ icon, iconClassName, label, value }: KpiCardProps) {
 
   return (
     <StatCard
-      icon={<ResolvedIcon className="h-6 w-6" strokeWidth={2} />}
+      icon={<ResolvedIcon className="h-5 w-5" strokeWidth={1.75} />}
       iconClassName={iconClassName}
       label={label}
       value={value}
