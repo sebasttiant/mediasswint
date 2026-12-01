@@ -3,7 +3,7 @@
 export function SilhouetteDefs({ id }: { id: string }) {
   return (
     <defs>
-      {/* Soft clinical glow — tight, controlled, no halo bleed */}
+      {/* Soft brand-red tape glow — matches Medias Elásticas form accent */}
       <filter
         id={`${id}-zone-glow`}
         x="-20%"
@@ -13,7 +13,7 @@ export function SilhouetteDefs({ id }: { id: string }) {
         filterUnits="objectBoundingBox"
       >
         <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="blurAlpha" />
-        <feFlood floodColor="#0ea5e9" floodOpacity="0.55" result="glowColor" />
+        <feFlood floodColor="#b30303" floodOpacity="0.5" result="glowColor" />
         <feComposite in="glowColor" in2="blurAlpha" operator="in" result="coloredGlow" />
         <feMerge>
           <feMergeNode in="coloredGlow" />
@@ -21,7 +21,7 @@ export function SilhouetteDefs({ id }: { id: string }) {
         </feMerge>
       </filter>
 
-      {/* Red glow for active Mentonera measurement lines */}
+      {/* Brand-red glow for active head measurement lines (formato) */}
       <filter
         id={`${id}-head-glow`}
         x="-30%"
@@ -31,7 +31,7 @@ export function SilhouetteDefs({ id }: { id: string }) {
         filterUnits="objectBoundingBox"
       >
         <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blurAlpha" />
-        <feFlood floodColor="#dc2626" floodOpacity="0.5" result="glowColor" />
+        <feFlood floodColor="#b30303" floodOpacity="0.5" result="glowColor" />
         <feComposite in="glowColor" in2="blurAlpha" operator="in" result="coloredGlow" />
         <feMerge>
           <feMergeNode in="coloredGlow" />

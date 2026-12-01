@@ -158,66 +158,83 @@ function ZoneMarker({
   onZoneClick?: (zoneId: AnatomyZoneId) => void;
   onHoverChange: (data: TooltipData | null) => void;
 }) {
-  const fillColor = isActive ? "#0ea5e9" : isFilled ? "#10b981" : "#0f172a";
-  const fillOpacity = isActive ? 0.72 : isFilled ? 0.42 : 0;
-  const strokeColor = isActive ? "#075985" : isFilled ? "#047857" : "transparent";
-  const strokeWidth = isActive ? 1.4 : isFilled ? 1 : 0;
+  // Brand red tape band (formats / Medias Elásticas) — not clinical sky blue.
+  const fillColor = isActive ? "#b30303" : isFilled ? "#0f766e" : "#0f172a";
+  const fillOpacity = isActive ? 0.78 : isFilled ? 0.4 : 0;
+  const strokeColor = isActive ? "#8f0202" : isFilled ? "#0f766e" : "transparent";
+  const strokeWidth = isActive ? 1.6 : isFilled ? 1 : 0;
   const activeFilter = isActive ? `url(#${defsId}-zone-glow)` : undefined;
 
   return (
-    <motion.path
-      d={zonePath}
-      clipPath={clipPath}
-      data-zone-id={zone.zoneId}
-      data-side={zone.side}
-      data-point={zone.point}
-      data-active={isActive ? "true" : "false"}
-      data-filled={isFilled ? "true" : "false"}
-      aria-label={getZoneA11yLabel(zone.zoneId, { active: isActive, filled: isFilled })}
-      aria-pressed={isInteractive ? isActive : undefined}
-      role={isInteractive ? "button" : undefined}
-      tabIndex={isInteractive ? 0 : undefined}
-      filter={activeFilter}
-      animate={{
-        fill: fillColor,
-        fillOpacity,
-        stroke: strokeColor,
-        strokeWidth,
-        strokeOpacity: isActive ? 1 : isFilled ? 0.75 : 0,
-      }}
-      transition={{ fill: { duration: 0.2 }, fillOpacity: { duration: 0.2 } }}
-      whileHover={
-        isInteractive
-          ? { fillOpacity: 0.28, fill: "#0ea5e9", transition: { duration: 0.12 } }
-          : undefined
-      }
-      className={isInteractive ? styles.zone : styles.zoneReadonly}
-      onClick={isInteractive ? () => onZoneClick?.(zone.zoneId) : undefined}
-      onKeyDown={
-        isInteractive
-          ? (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onZoneClick?.(zone.zoneId);
+    <g>
+      <motion.path
+        d={zonePath}
+        clipPath={clipPath}
+        data-zone-id={zone.zoneId}
+        data-side={zone.side}
+        data-point={zone.point}
+        data-active={isActive ? "true" : "false"}
+        data-filled={isFilled ? "true" : "false"}
+        aria-label={getZoneA11yLabel(zone.zoneId, { active: isActive, filled: isFilled })}
+        aria-pressed={isInteractive ? isActive : undefined}
+        role={isInteractive ? "button" : undefined}
+        tabIndex={isInteractive ? 0 : undefined}
+        filter={activeFilter}
+        animate={{
+          fill: fillColor,
+          fillOpacity,
+          stroke: strokeColor,
+          strokeWidth,
+          strokeOpacity: isActive ? 1 : isFilled ? 0.75 : 0,
+        }}
+        transition={{ fill: { duration: 0.2 }, fillOpacity: { duration: 0.2 } }}
+        whileHover={
+          isInteractive
+            ? { fillOpacity: 0.32, fill: "#b30303", transition: { duration: 0.12 } }
+            : undefined
+        }
+        className={isInteractive ? styles.zone : styles.zoneReadonly}
+        onClick={isInteractive ? () => onZoneClick?.(zone.zoneId) : undefined}
+        onKeyDown={
+          isInteractive
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onZoneClick?.(zone.zoneId);
+                }
               }
-            }
-          : undefined
-      }
-      onMouseEnter={(event) => {
-        const svgEl = (event.currentTarget as SVGElement).closest("svg");
-        if (!svgEl) return;
-        const rect = svgEl.getBoundingClientRect();
-        const evtX = event.clientX - rect.left;
-        const evtY = event.clientY - rect.top;
-        onHoverChange({
-          zoneId: zone.zoneId,
-          label: getZoneLabel(zone.zoneId) || zone.zoneId,
-          x: evtX,
-          y: evtY,
-        });
-      }}
-      onMouseLeave={() => onHoverChange(null)}
-    />
+            : undefined
+        }
+        onMouseEnter={(event) => {
+          const svgEl = (event.currentTarget as SVGElement).closest("svg");
+          if (!svgEl) return;
+          const rect = svgEl.getBoundingClientRect();
+          const evtX = event.clientX - rect.left;
+          const evtY = event.clientY - rect.top;
+          onHoverChange({
+            zoneId: zone.zoneId,
+            label: getZoneLabel(zone.zoneId) || zone.zoneId,
+            x: evtX,
+            y: evtY,
+          });
+        }}
+        onMouseLeave={() => onHoverChange(null)}
+      />
+      {/* Tape tick marks — reads as cinta métrica, not a solid blue bar */}
+      {isActive ? (
+        <path
+          d={zonePath}
+          clipPath={clipPath}
+          fill="none"
+          stroke="rgba(255,255,255,0.55)"
+          strokeWidth={1.1}
+          strokeDasharray="2.2 3.4"
+          strokeLinecap="round"
+          pointerEvents="none"
+          aria-hidden="true"
+        />
+      ) : null}
+    </g>
   );
 }
 
@@ -321,7 +338,7 @@ function MeasurementLineMarker({
   // An unmeasured line still has to read like the form's printed tape line:
   // slate-500 at full opacity keeps it above 3:1 on white, while width and
   // colour still set it apart from the active (red) and measured (green) lines.
-  const lineColor = isActive ? "#dc2626" : isFilled ? "#10b981" : "#64748b";
+  const lineColor = isActive ? "#b30303" : isFilled ? "#0f766e" : "#64748b";
   // Widths are tuned for HEAD_FIGURE_VIEWBOX (331 wide), the PDF-traced head's
   // coordinate space — roughly 1/2.3 of the old raster space, so strokes are
   // proportionally thinner than the compression limb fill-bands.
@@ -885,14 +902,23 @@ export function BodyHighlight({
                         ? getFullMarkerForSex(fullBodyCalibration, zone)
                         : { centerX: zone.labelX, centerY: zone.labelY };
                       return (
-                        <text
-                          key={`label-${zone.zoneId}`}
-                          x={center.centerX}
-                          y={center.centerY + 3}
-                          data-active="true"
-                        >
-                          {zone.point}
-                        </text>
+                        <g key={`label-${zone.zoneId}`}>
+                          <circle
+                            cx={center.centerX}
+                            cy={center.centerY}
+                            r={7.5}
+                            fill="#ffffff"
+                            stroke="#b30303"
+                            strokeWidth={1.6}
+                          />
+                          <text
+                            x={center.centerX}
+                            y={center.centerY + 3.5}
+                            data-active="true"
+                          >
+                            {zone.point}
+                          </text>
+                        </g>
                       );
                     })
                 : null}

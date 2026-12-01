@@ -117,14 +117,14 @@
 }
 
 .backButton:focus-visible {
-  outline: 2px solid #0ea5e9;
+  outline: 2px solid #b30303;
   outline-offset: 2px;
 }
 
 /* Region hotspots on full body — invisible until hover/focus */
 .regionHotspotRect {
-  fill: rgba(14, 165, 233, 0);
-  stroke: rgba(14, 165, 233, 0);
+  fill: rgba(179, 3, 3, 0);
+  stroke: rgba(179, 3, 3, 0);
   stroke-width: 1.5;
   cursor: pointer;
   transition: fill 0.18s ease, stroke 0.18s ease;
@@ -132,8 +132,8 @@
 
 .regionHotspotRect:hover,
 .regionHotspotRect:focus-visible {
-  fill: rgba(14, 165, 233, 0.1);
-  stroke: rgba(14, 165, 233, 0.65);
+  fill: rgba(179, 3, 3, 0.1);
+  stroke: rgba(179, 3, 3, 0.65);
   stroke-dasharray: 4 3;
   outline: none;
 }
@@ -293,7 +293,7 @@
 
 .zone:focus-visible {
   outline: none;
-  stroke: #38bdf8;
+  stroke: #b30303;
   stroke-width: 2;
 }
 
@@ -313,7 +313,7 @@
 }
 
 .sideLabels text[data-active="true"] {
-  fill: #0369a1;
+  fill: #b30303;
 }
 
 .pointLabels text {
@@ -328,14 +328,13 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   font-variant-numeric: tabular-nums;
-  font-family: "Inter Tight", "Inter", system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 
 .pointLabels text[data-active="true"] {
-  fill: white;
-  font-size: 13px;
-  stroke: #0c4a6e;
-  stroke-width: 3.4px;
+  fill: #b30303;
+  font-size: 11px;
+  stroke: none;
   font-weight: 800;
 }
 
@@ -384,7 +383,7 @@
 }
 
 .tooltipBadgeActive {
-  background: #0284c7;
+  background: #b30303;
   color: white;
   border-radius: 4px;
   padding: 1px 5px;
@@ -444,7 +443,7 @@ circle.faceFeature {
 }
 
 .faceGuideLines path {
-  stroke: #2563eb;
+  stroke: #b30303;
   stroke-dasharray: 4 5;
   stroke-width: 1;
   opacity: 0.45;
