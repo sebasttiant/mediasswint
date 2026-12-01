@@ -13,7 +13,6 @@ import { getPrisma } from "./prisma";
  * without narrowing to a single shape.
  */
 import { buildMpBermudaTemplate } from "./mp-bermuda-template";
-import { buildMrTemplate } from "./mr-template";
 
 export type MeasurementTemplateFieldInput = {
   key: string;
@@ -319,10 +318,4 @@ export async function syncMpBermudaTemplate(
   repository: MeasurementTemplatesRepository = defaultRepository,
 ): Promise<SyncTemplateResult> {
   return syncMeasurementTemplate(buildMpBermudaTemplate(), repository);
-}
-
-export async function syncMrTemplate(
-  repository: MeasurementTemplatesRepository = defaultRepository,
-): Promise<SyncTemplateResult> {
-  return syncMeasurementTemplate(buildMrTemplate(), repository);
 }
