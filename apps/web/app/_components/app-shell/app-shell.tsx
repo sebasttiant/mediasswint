@@ -35,14 +35,14 @@ export function AppShell({
   const { items: recentItems } = useRecentItems();
 
   return (
-    <div className="flex min-h-dvh bg-slate-100">
+    <div className="flex min-h-dvh bg-transparent">
       <Sidebar role={role} recentItems={recentItems} onCommandPaletteOpen={() => setOpen(true)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar userLabel={userLabel} />
 
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 md:px-8">
+          <div className="mx-auto w-full max-w-[96rem] animate-[fade-rise_420ms_ease-out_both] space-y-8 px-4 py-6 sm:px-6 md:px-8 lg:px-10 xl:px-12">
             <PageHeader title={title} subtitle={description} kicker={kicker} actions={actions} />
             {children}
           </div>

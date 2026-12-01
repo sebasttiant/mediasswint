@@ -34,7 +34,7 @@ export function Topbar({ userLabel }: TopbarProps) {
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/85 backdrop-blur-md">
       {/* pl-16 on mobile reserves room for the fixed hamburger (Sidebar) so the
           breadcrumb can never slide under it; md+ has the static sidebar instead. */}
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 pl-16 md:gap-4 md:px-8">
+      <div className="mx-auto flex w-full max-w-[96rem] items-center justify-between gap-3 px-4 py-3 pl-16 sm:px-6 md:gap-4 md:px-8 lg:px-10 xl:px-12">
         {/* Left: breadcrumbs */}
         <div className="flex min-w-0 flex-1 items-center">
           <Breadcrumbs />
@@ -63,12 +63,12 @@ export function Topbar({ userLabel }: TopbarProps) {
             </div>
           </form>
 
-          <div className="flex items-center gap-2.5 pl-1">
+          <div className="flex items-center gap-3 pl-1">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold leading-tight text-slate-800">{displayName(userLabel)}</p>
-              <p className="text-[11px] leading-tight text-slate-400">Panel interno</p>
+              <p className="text-[11px] font-medium leading-tight text-slate-400">Panel interno</p>
             </div>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-strong text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.28)] ring-2 ring-white">
               {initialOf(userLabel)}
             </span>
           </div>
