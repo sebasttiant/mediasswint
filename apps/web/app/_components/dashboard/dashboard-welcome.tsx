@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
 
 import { BrandLockup } from "../brand/brand-mark";
@@ -21,6 +21,10 @@ function todayLabel(): string {
   }).format(new Date());
 }
 
+function subscribeNever(): () => void {
+  return () => undefined;
+}
+
 export function DashboardWelcome({
   userName,
   openDrafts,
@@ -28,10 +32,7 @@ export function DashboardWelcome({
 }: DashboardWelcomeProps) {
   const greetingName = userName?.trim() || "equipo";
   // Client-only date avoids SSR locale mismatch / hydration noise.
-  const [dateLabel, setDateLabel] = useState("");
-  useEffect(() => {
-    setDateLabel(todayLabel());
-  }, []);
+  const dateLabel = useSyncExternalStore(subscribeNever, todayLabel, () => "");
 
   return (
     <section
