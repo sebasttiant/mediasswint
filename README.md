@@ -2,7 +2,7 @@
 
 Software Interno Medias Elasticas — monorepo production-ready, **Docker-first**.
 
-Stack: Next.js 16.4 · Node 26.13.1 LTS (Lithium) · React 19.2 · PostgreSQL 18 · Redis 8.6 · Debian 13 (trixie) · pnpm 12.
+Stack: Next.js 16.4 · Node 26.14.0 LTS (Lithium) · React 19.3 · PostgreSQL 18 · Redis 8.6 · Debian 13 (trixie) · pnpm 12.
 
 ---
 
@@ -23,7 +23,7 @@ mediasswint/
 │   ├── workflows/                  # ci-pr, ci-main, deploy-coolify
 │   └── renovate.json               # política de updates
 ├── .env.example
-├── .nvmrc                          # 26.13.1 (host recomendado)
+├── .nvmrc                          # 26.14.0 (host recomendado)
 ├── pnpm-workspace.yaml
 └── package.json                    # raíz (scripts del monorepo)
 ```
@@ -37,7 +37,7 @@ mediasswint/
 ### Requisitos del host
 
 - **Docker** 24+ y **Docker Compose v2**
-- *(Opcional)* Node 26.13.1 + pnpm 12.21, solo si querés instalar deps fuera del contenedor para tu IDE (ver `.nvmrc`)
+- *(Opcional)* Node 26.14.0 + pnpm 12.25, solo si querés instalar deps fuera del contenedor para tu IDE (ver `.nvmrc`)
 
 ### 1. Clonar y preparar `.env`
 
@@ -221,9 +221,9 @@ Para activar Renovate en el repo: instalar la [Renovate GitHub App](https://gith
 
 | Contexto | Versión | Source of truth |
 |---|---|---|
-| Runtime (contenedor) | `node:26.13.1-trixie-slim` (digest-pinned) | `apps/web/Dockerfile` |
-| Host recomendado | `26.13.1` | `.nvmrc` |
-| `engines.node` | `>=26.13.1 <27` | `package.json` raíz |
+| Runtime (contenedor) | `node:26.14.0-trixie-slim` (digest-pinned) | `apps/web/Dockerfile` |
+| Host recomendado | `26.14.0` | `.nvmrc` |
+| `engines.node` | `>=26.14.0 <27` | `package.json` raíz |
 | CI GitHub Actions | lee `.nvmrc` | workflows |
 
 **Qué pasa si el host tiene otra versión de Node:** la app igual funciona porque se ejecuta en Docker. El `.nvmrc` solo ayuda a herramientas de IDE o si usás `pnpm` fuera del contenedor.
