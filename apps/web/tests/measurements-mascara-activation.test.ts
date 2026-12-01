@@ -227,7 +227,7 @@ describe("MA/MMA activation — Máscara resolves to its template", () => {
     assert.equal(resolveTemplateCode("MA"), "mascara-v1");
     assert.equal(resolveTemplateCode("MMA"), "mascara-v1");
     // Unrelated references must keep falling back to compression.
-    assert.equal(resolveTemplateCode("MR"), "compression-v1");
+    assert.equal(resolveTemplateCode("BA"), "compression-v1");
   });
 
   for (const reference of ["MA", "MMA"] as const) {

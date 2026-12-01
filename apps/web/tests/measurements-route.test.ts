@@ -373,7 +373,7 @@ describe("POST /api/patients/[id]/measurements", () => {
     const response = await handlePostMeasurementRequest(
       postRequest({
         measuredAt: "2026-04-28T10:00:00Z",
-        garmentType: "MR",
+        garmentType: "BA",
         compressionClass: "II",
         productFlags: { mediaCorta: true },
         diagnosis: "Insuficiencia venosa",
@@ -393,10 +393,10 @@ describe("POST /api/patients/[id]/measurements", () => {
     assert.deepEqual(stored?.metadata, {
       patientSex: "MALE",
       garmentSnapshot: {
-        reference: "MR",
-        label: "Media a la Rodilla Par Adulto",
-        family: "Lower limb",
-        figureKey: GARMENT_FIGURE_KEY.LOWER_LIMB,
+        reference: "BA",
+        label: "Balaca Adulto",
+        family: "Head or hand",
+        figureKey: GARMENT_FIGURE_KEY.HEAD_OR_HAND,
       },
     });
   });
@@ -437,11 +437,11 @@ describe("POST /api/patients/[id]/measurements", () => {
     assert.equal(response.status, 503);
   });
 
-  it("still resolves non-ME garments to compression-v1 (non-regression)", async () => {
+  it("still resolves non-specialized garments to compression-v1 (non-regression)", async () => {
     const repo = buildInMemoryRepository();
     const deps = collectionDeps({ repository: repo.repository });
     const response = await handlePostMeasurementRequest(
-      postRequest({ measuredAt: "2026-04-28T10:00:00Z", garmentType: "MR" }),
+      postRequest({ measuredAt: "2026-04-28T10:00:00Z", garmentType: "BA" }),
       { params: Promise.resolve({ id: "pat-1" }) },
       staffUser,
       deps,
@@ -1253,10 +1253,10 @@ describe("POST /api/patients/[id]/measurements/[sessionId]/reopen", () => {
 
 describe("POST /api/patients/[id]/measurements — garmentSnapshot metadata", () => {
   const VALID_SNAPSHOT = {
-    reference: "MR",
-    label: "Media a la Rodilla Par Adulto",
-    family: "Lower limb",
-    figureKey: GARMENT_FIGURE_KEY.LOWER_LIMB,
+    reference: "BA",
+    label: "Balaca Adulto",
+    family: "Head or hand",
+    figureKey: GARMENT_FIGURE_KEY.HEAD_OR_HAND,
   };
 
   it("persists garmentSnapshot in session metadata when provided", async () => {
@@ -1356,10 +1356,10 @@ describe("POST /api/patients/[id]/measurements — garmentSnapshot metadata", ()
 
 describe("PATCH /api/patients/[id]/measurements/[sessionId] — garmentSnapshot metadata", () => {
   const VALID_SNAPSHOT = {
-    reference: "MR",
-    label: "Media a la Rodilla Par Adulto",
-    family: "Lower limb",
-    figureKey: GARMENT_FIGURE_KEY.LOWER_LIMB,
+    reference: "BA",
+    label: "Balaca Adulto",
+    family: "Head or hand",
+    figureKey: GARMENT_FIGURE_KEY.HEAD_OR_HAND,
   };
 
   it("forwards garmentSnapshot into session metadata on PATCH", async () => {

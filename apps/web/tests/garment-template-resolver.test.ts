@@ -17,11 +17,15 @@ describe("resolveTemplateCode", () => {
     assert.equal(resolveTemplateCode("MP-extra"), "compression-v1");
     assert.equal(resolveTemplateCode("MPE"), "compression-v1");
     assert.equal(resolveTemplateCode("MPF"), "compression-v1");
-    assert.equal(resolveTemplateCode("MR"), "compression-v1");
-    assert.equal(resolveTemplateCode("MRC"), "compression-v1");
-    assert.equal(resolveTemplateCode("MRI"), "compression-v1");
     assert.equal(resolveTemplateCode("MMI"), "compression-v1");
     assert.equal(resolveTemplateCode("NOT-A-REAL-GARMENT"), "compression-v1");
+  });
+
+  it("resolves MR family references to mr-v1", () => {
+    assert.equal(resolveTemplateCode("MR"), "mr-v1");
+    assert.equal(resolveTemplateCode("MRC"), "mr-v1");
+    assert.equal(resolveTemplateCode("MRI"), "mr-v1");
+    assert.equal(resolveTemplateCode("MRD"), "mr-v1");
   });
 
   it("resolves ME (Mentonera) to mentonera-v1", () => {
@@ -40,7 +44,6 @@ describe("resolveTemplateCode", () => {
   });
 
   it("falls back to compression-v1 for garments without a dedicated template", () => {
-    assert.equal(resolveTemplateCode("MR"), "compression-v1");
     assert.equal(resolveTemplateCode("BA"), "compression-v1");
     assert.equal(resolveTemplateCode("GLD"), "compression-v1");
   });
