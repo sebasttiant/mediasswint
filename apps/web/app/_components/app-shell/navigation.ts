@@ -1,10 +1,21 @@
 import type { LucideIcon } from "lucide-react";
-import { Briefcase, Home, LayoutDashboard, ScrollText, ShieldCheck, Stethoscope, Users, Wallet } from "lucide-react";
+import {
+  BookOpen,
+  Briefcase,
+  Home,
+  LayoutDashboard,
+  ScrollText,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 import type { UserRole } from "@/lib/auth-edge";
 
 export type AppShellNavKey =
   | "dashboard"
+  | "help"
   | "patients"
   | "measurements"
   | "operations"
@@ -37,6 +48,14 @@ export const APP_SHELL_NAVIGATION: AppShellNavItem[] = [
     description: "Resumen operativo y accesos rápidos",
     dashboardHref: "/",
     icon: Home,
+  },
+  {
+    key: "help",
+    label: "Ayuda",
+    href: "/help",
+    description: "Manual in-app de flujos clínicos",
+    dashboardHref: "/",
+    icon: BookOpen,
   },
   {
     key: "patients",
@@ -130,7 +149,7 @@ export function buildAppShellNavGroups(role?: UserRole): AppShellNavGroup[] {
   const groups: AppShellNavGroup[] = [
     {
       label: "Principal",
-      items: APP_SHELL_NAVIGATION.filter((item) => item.key === "dashboard"),
+      items: APP_SHELL_NAVIGATION.filter((item) => item.key === "dashboard" || item.key === "help"),
     },
     {
       label: "Gestión",
@@ -153,6 +172,9 @@ export function getDashboardNavigationItem(): AppShellNavItem {
 
 export function findAppShellActiveItem(pathname: string): AppShellNavItem | null {
   if (pathname === "/") return getDashboardNavigationItem();
+  if (pathname.startsWith("/help")) {
+    return APP_SHELL_NAVIGATION.find((item) => item.key === "help") ?? null;
+  }
   if (pathname.startsWith("/admin/users")) {
     return ADMIN_NAVIGATION.find((item) => item.key === "admin-users") ?? null;
   }

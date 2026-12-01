@@ -35,12 +35,13 @@ export const config = {
     /*
      * Match all paths except:
      *  - /login             (public auth page)
+     *  - /ux-preview        (local visual review; no auth/DB)
      *  - /api/auth/*        (login / logout API handlers)
      *  - /api/health        (health-check endpoint)
      *  - /_next/static      (Next.js static assets)
      *  - /_next/image       (Next.js image optimisation)
      *  - /favicon.ico, *.svg, *.png (static files)
      */
-    "/((?!login|api/auth|api/health|_next/static|_next/image|favicon\\.ico|.*\\.svg|.*\\.png).*)",
+    "/((?!login|ux-preview|api/auth|api/health|_next/static|_next/image|favicon\\.ico|.*\\.svg|.*\\.png).*)",
   ],
 };

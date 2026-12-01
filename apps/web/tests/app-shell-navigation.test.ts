@@ -11,10 +11,10 @@ import {
 } from "../app/_components/app-shell/navigation";
 
 describe("app shell navigation", () => {
-  it("defines dashboard, patients, measurements, operations and finance navigation with return-to-dashboard", () => {
+  it("defines dashboard, patients, measurements, operations, finance and help navigation with return-to-dashboard", () => {
     assert.deepEqual(
       APP_SHELL_NAVIGATION.map((item) => item.label),
-      ["Dashboard", "Pacientes", "Mediciones", "Operaciones", "Caja y Finanzas"],
+      ["Dashboard", "Ayuda", "Pacientes", "Mediciones", "Operaciones", "Caja y Finanzas"],
     );
     assert.equal(getDashboardNavigationItem().href, "/");
     assert.equal(APP_SHELL_NAVIGATION.every((item) => item.dashboardHref === "/"), true);
@@ -25,6 +25,14 @@ describe("app shell navigation", () => {
     const keys = gestion!.items.map((item) => item.key);
     assert.deepEqual(keys, ["patients", "measurements", "operations", "finance"]);
     assert.equal(findAppShellActiveItem("/finance")?.key, "finance");
+  });
+
+  it("exposes Ayuda in Principal and resolves /help as the help section", () => {
+    const principal = buildAppShellNavGroups("STAFF").find((group) => group.label === "Principal");
+    const keys = principal!.items.map((item) => item.key);
+    assert.deepEqual(keys, ["dashboard", "help"]);
+    assert.equal(findAppShellActiveItem("/help")?.key, "help");
+    assert.equal(findAppShellActiveItem("/help")?.href, "/help");
   });
 
   it("keeps submenus reachable through stable hrefs", () => {
@@ -60,7 +68,7 @@ describe("app shell navigation", () => {
 
   it("builds accessible labels that expose active state", () => {
     assert.equal(buildAppShellAriaLabel(APP_SHELL_NAVIGATION[0]!, true), "Dashboard, sección activa");
-    assert.equal(buildAppShellAriaLabel(APP_SHELL_NAVIGATION[1]!, false), "Pacientes");
+    assert.equal(buildAppShellAriaLabel(APP_SHELL_NAVIGATION[2]!, false), "Pacientes");
   });
 });
 

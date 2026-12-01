@@ -3,7 +3,7 @@
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Briefcase, Home, Search, Stethoscope, Users, X } from "lucide-react";
+import { BookOpen, Briefcase, Home, Search, Stethoscope, Users, X } from "lucide-react";
 
 type PatientResult = {
   id: string;
@@ -22,6 +22,7 @@ type CommandItem = {
 
 const NAV_COMMANDS: CommandItem[] = [
   { id: "nav-dashboard", label: "Ir al Dashboard", href: "/", icon: <Home size={16} /> },
+  { id: "nav-help", label: "Abrir Ayuda", description: "Manual in-app", href: "/help", icon: <BookOpen size={16} /> },
   { id: "nav-patients", label: "Ir a Pacientes", description: "Listado clínico", href: "/patients", icon: <Users size={16} /> },
   { id: "nav-measurements", label: "Iniciar medición", description: "Buscar paciente primero", href: "/patients", icon: <Stethoscope size={16} /> },
   { id: "nav-operations", label: "Ir a Operaciones", description: "Cola operativa", href: "/operations", icon: <Briefcase size={16} /> },
