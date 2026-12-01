@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Lock, LineChart, ShieldCheck, User, Users } from "lucide-react";
 
+import { BrandLockup } from "../_components/brand/brand-mark";
+
 // NOTE: visual redesign only. Authentication behaviour is unchanged — same
 // request body ({ user, password }), same endpoint, same redirect and error
 // handling as before. Do not couple business logic into this component.
@@ -58,8 +60,8 @@ export default function LoginPage() {
         {/* Left: dark informative panel */}
         <aside className="relative flex flex-col justify-between gap-10 bg-slate-900 px-8 py-10 text-white sm:px-10 lg:py-12">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">Medias Elásticas</p>
-            <h1 className="mt-6 font-display text-3xl font-bold leading-tight sm:text-4xl">
+            <BrandLockup inverted variant="compact" subtitle="Ofelia Villegas" />
+            <h1 className="mt-8 font-display text-3xl font-bold leading-tight sm:text-4xl">
               Sistema interno de gestión de pacientes
             </h1>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300">
@@ -148,7 +150,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 inline-flex h-11 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-1 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-base font-semibold text-white shadow-[0_10px_24px_rgba(179,3,3,0.28)] transition-all hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Validando…" : "Ingresar al sistema"}
             </button>
