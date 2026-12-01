@@ -50,6 +50,8 @@ overrides:
   # patches from 11.0.1. Force those majors onto 11.x (eslint-only consumers).
   "minimatch@9": "^11.0.1"
   "minimatch@10": "^11.0.1"
+  # GHSA-ghv9-86vm-4v8m: command injection in Windows batch spawning.
+  cross-spawn: ">=7.1.0"
   postcss: ">=8.5.18"
   sharp: ">=0.35.4"
   source-map-js: ">=1.2.2"

@@ -1,3 +1,5 @@
+import { CEPHALIC_CIRCUMFERENCE_CM, NECK_CIRCUMFERENCE_CM } from "./measurement-ranges";
+
 export const MASCARA_TEMPLATE_CODE = "mascara-v1";
 export const MASCARA_TEMPLATE_NAME = "Máscara v1";
 export const MASCARA_TEMPLATE_VERSION = 1;
@@ -37,12 +39,11 @@ export type MascaraTemplate = {
   sections: ReadonlyArray<MascaraTemplateSection>;
 };
 
-const MASCARA_RANGE_CM = { min: 0.1, max: 200 } as const;
-
 type MascaraFieldDefinition = {
   key: string;
   label: string;
   anatomyZone: string;
+  range: { min: number; max: number };
 };
 
 // The client form's MÁSCARA panel fixes these two front-view circumferences.
@@ -51,11 +52,13 @@ const MASCARA_FIELD_DEFINITIONS: ReadonlyArray<MascaraFieldDefinition> = [
     key: "mascaraForehead",
     label: "Contorno de la cabeza alrededor de la frente",
     anatomyZone: "head.forehead",
+    range: CEPHALIC_CIRCUMFERENCE_CM,
   },
   {
     key: "mascaraNeck",
     label: "Circunferencia del cuello",
     anatomyZone: "head.neck",
+    range: NECK_CIRCUMFERENCE_CM,
   },
 ];
 
@@ -67,8 +70,8 @@ function toField(definition: MascaraFieldDefinition, sortOrder: number): Mascara
     unit: "cm",
     isRequired: false,
     sortOrder,
-    minValue: MASCARA_RANGE_CM.min,
-    maxValue: MASCARA_RANGE_CM.max,
+    minValue: definition.range.min,
+    maxValue: definition.range.max,
     metadata: {
       anatomyZone: definition.anatomyZone,
       kind: "circumference",

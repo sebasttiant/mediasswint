@@ -46,7 +46,7 @@ describe("MP/Bermuda textual fallback", () => {
 
     assert.deepEqual({ ...itemFor("mpRightKneeCircumference") }, {
       key: "mpRightKneeCircumference", label: "Contorno Rodilla derecha", unit: "cm",
-      minValue: 0.1, maxValue: 300, isRequired: true,
+      minValue: 5, maxValue: 150, isRequired: true,
       side: "right", station: "Rodilla", endpoints: null,
     });
     assert.equal(itemFor("mpLeftWaistToHipDistance")?.endpoints, "Cintura → Cadera");
@@ -63,7 +63,7 @@ describe("MP/Bermuda textual fallback", () => {
 
     assert.equal(degraded.length, 55);
     assert.deepEqual({ ...degraded.find((item) => item.key === "mpWeight") }, {
-      key: "mpWeight", label: "Peso", unit: "kg", minValue: 1, maxValue: 500,
+      key: "mpWeight", label: "Peso", unit: "kg", minValue: 1, maxValue: 250,
       isRequired: false, side: null, station: null, endpoints: null,
     });
 
