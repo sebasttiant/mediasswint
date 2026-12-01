@@ -70,8 +70,8 @@ describe("buildMeasurementSteps — derives sequence from catalog", () => {
     for (let i = 0; i < steps.length; i += 1) {
       assert.equal(steps[i].label, COMPRESSION_MEASUREMENTS[i].label);
       assert.equal(steps[i].unit, "cm");
-      assert.equal(steps[i].min, 0.1);
-      assert.equal(steps[i].max, 300);
+      assert.equal(steps[i].min, 5);
+      assert.equal(steps[i].max, 150);
     }
   });
 });
@@ -163,14 +163,14 @@ describe("setCurrentValue", () => {
 
   it("accepts the lower boundary", () => {
     const state = createMeasurementFlowState();
-    const updated = setCurrentValue(state, 0.1);
-    assert.equal(updated.values.legRight1, 0.1);
+    const updated = setCurrentValue(state, 5);
+    assert.equal(updated.values.legRight1, 5);
   });
 
   it("accepts the upper boundary", () => {
     const state = createMeasurementFlowState();
-    const updated = setCurrentValue(state, 300);
-    assert.equal(updated.values.legRight1, 300);
+    const updated = setCurrentValue(state, 150);
+    assert.equal(updated.values.legRight1, 150);
   });
 
   it("leaves state unchanged when value is below the minimum", () => {
@@ -182,7 +182,7 @@ describe("setCurrentValue", () => {
 
   it("leaves state unchanged when value is above the maximum", () => {
     const state = createMeasurementFlowState();
-    const result = setCurrentValue(state, 300.01);
+    const result = setCurrentValue(state, 150.01);
     assert.equal(result, state);
   });
 
