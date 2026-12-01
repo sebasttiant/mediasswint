@@ -22,12 +22,15 @@ import {
   measurementSnapshotRequiresFaceGuide,
   resolveHeadMeasurementLayout,
   usesMpBermudaLayout,
+  usesMrLayout,
   type MeasurementUiField,
 } from "../../measurements-ui";
 import { DetailFieldStrip } from "./detail-field-strip";
 import { HeadMeasurementShellLayout } from "./head-measurement-shell-layout";
 import { focusMpBermudaField } from "./mp-bermuda-field-strip";
 import { MpBermudaShellLayout } from "./mp-bermuda-shell-layout";
+import { focusMrField } from "./mr-field-strip";
+import { MrShellLayout } from "./mr-shell-layout";
 import { ZoneStrip } from "./zone-strip";
 import { MobileStripTabs, MobileStripPanel, type StripTabId } from "./mobile-strip-tabs";
 
@@ -194,6 +197,24 @@ export function MeasurementShell({
         onMarkerActivate={(key) => {
           setActiveFieldKey(key);
           focusMpBermudaField(key, typeof document === "undefined" ? null : document);
+        }}
+        onChange={onValueChange}
+        footer={footer}
+      />
+    );
+  }
+
+  if (usesMrLayout(templateSnapshot)) {
+    return (
+      <MrShellLayout
+        snapshot={templateSnapshot}
+        valuesByKey={valuesByKey}
+        errorsByKey={fieldErrors}
+        activeFieldKey={activeFieldKey}
+        onFocus={setActiveFieldKey}
+        onMarkerActivate={(key) => {
+          setActiveFieldKey(key);
+          focusMrField(key, typeof document === "undefined" ? null : document);
         }}
         onChange={onValueChange}
         footer={footer}
@@ -390,8 +411,8 @@ export function MeasurementShell({
                 </div>
 
                 <div className="grid grid-cols-3 gap-1.5 text-[10px] font-medium text-slate-600" aria-label="Leyenda de estados de medición">
-                  <div className="rounded-md border border-sky-100 bg-sky-50 px-2 py-1.5 text-center text-sky-700">
-                    <span className="mx-auto mb-0.5 block size-1.5 rounded-full bg-sky-500" />
+                  <div className="rounded-md border border-brand/20 bg-brand/10 px-2 py-1.5 text-center text-brand">
+                    <span className="mx-auto mb-0.5 block size-1.5 rounded-full bg-brand" />
                     Activa
                   </div>
                   <div className="rounded-md border border-emerald-100 bg-emerald-50 px-2 py-1.5 text-center text-emerald-700">
