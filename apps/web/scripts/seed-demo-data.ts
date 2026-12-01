@@ -5,6 +5,7 @@ import {
   syncMascaraTemplate,
   syncMentoneraTemplate,
   syncMpBermudaTemplate,
+  syncMrTemplate,
 } from "@/lib/measurement-templates";
 import { getPrisma } from "@/lib/prisma";
 
@@ -193,6 +194,7 @@ async function main(): Promise<void> {
   await syncMentoneraTemplate();
   await syncMascaraTemplate();
   await syncMpBermudaTemplate();
+  await syncMrTemplate();
   const template = await prisma.measurementTemplate.findUniqueOrThrow({
     where: { id: templateResult.templateId },
     include: { sections: { include: { fields: true }, orderBy: { sortOrder: "asc" } } },
