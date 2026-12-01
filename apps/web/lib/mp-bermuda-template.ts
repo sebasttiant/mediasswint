@@ -1,3 +1,12 @@
+import {
+  BODY_CIRCUMFERENCE_CM,
+  HEIGHT_CM,
+  LIMB_LENGTH_CM,
+  SEGMENT_LENGTH_CM,
+  SHOE_SIZE,
+  WEIGHT_KG,
+} from "./measurement-ranges";
+
 export const MP_BERMUDA_TEMPLATE_CODE = "mp-bermuda-v1";
 export const MP_BERMUDA_TEMPLATE_NAME = "Media pantalón y bermuda v1";
 export const MP_BERMUDA_TEMPLATE_VERSION = 1;
@@ -57,10 +66,12 @@ export type MpBermudaTemplate = {
   sections: ReadonlyArray<MpBermudaTemplateSection>;
 };
 
-const BODY_RANGE_CM = { min: 0.1, max: 300 } as const;
-const HEIGHT_RANGE_CM = { min: 50, max: 250 } as const;
-const WEIGHT_RANGE_KG = { min: 1, max: 500 } as const;
-const SHOE_SIZE_RANGE = { min: 1, max: 60 } as const;
+const CIRCUMFERENCE_RANGE_CM = BODY_CIRCUMFERENCE_CM;
+const SEGMENT_RANGE_CM = SEGMENT_LENGTH_CM;
+const LIMB_RANGE_CM = LIMB_LENGTH_CM;
+const HEIGHT_RANGE_CM = HEIGHT_CM;
+const WEIGHT_RANGE_KG = WEIGHT_KG;
+const SHOE_SIZE_RANGE = SHOE_SIZE;
 
 const STATIONS = [
   { id: "waist", label: "Cintura" },
@@ -151,8 +162,8 @@ function buildLegFields(
     unit: "cm" as const,
     isRequired: true as const,
     sortOrder: index,
-    minValue: BODY_RANGE_CM.min,
-    maxValue: BODY_RANGE_CM.max,
+    minValue: CIRCUMFERENCE_RANGE_CM.min,
+    maxValue: CIRCUMFERENCE_RANGE_CM.max,
     metadata: metadata(
       MP_BERMUDA_FIELD_KIND.CIRCUMFERENCE,
       side.side,
@@ -170,8 +181,8 @@ function buildLegFields(
       unit: "cm" as const,
       isRequired: true as const,
       sortOrder: STATIONS.length + index,
-      minValue: BODY_RANGE_CM.min,
-      maxValue: BODY_RANGE_CM.max,
+      minValue: SEGMENT_RANGE_CM.min,
+      maxValue: SEGMENT_RANGE_CM.max,
       metadata: metadata(
         MP_BERMUDA_FIELD_KIND.DISTANCE,
         side.side,
@@ -205,8 +216,8 @@ export function buildMpBermudaTemplate(): MpBermudaTemplate {
         title: "Largos",
         sortOrder: 1,
         fields: [
-          sharedField("mpWaistToGlutealFoldLength", "Largo de la cintura al pliegue de la nalga", "cm", 0, BODY_RANGE_CM, MP_BERMUDA_FIELD_KIND.LENGTH, { fromStationId: "waist", toStationId: "glutealFold" }),
-          sharedField("mpGlutealFoldToFloorLength", "Largo del pliegue de la nalga al piso", "cm", 1, BODY_RANGE_CM, MP_BERMUDA_FIELD_KIND.LENGTH, { fromStationId: "glutealFold", toStationId: "floor" }),
+          sharedField("mpWaistToGlutealFoldLength", "Largo de la cintura al pliegue de la nalga", "cm", 0, LIMB_RANGE_CM, MP_BERMUDA_FIELD_KIND.LENGTH, { fromStationId: "waist", toStationId: "glutealFold" }),
+          sharedField("mpGlutealFoldToFloorLength", "Largo del pliegue de la nalga al piso", "cm", 1, LIMB_RANGE_CM, MP_BERMUDA_FIELD_KIND.LENGTH, { fromStationId: "glutealFold", toStationId: "floor" }),
         ],
       },
       ...SIDE_DEFINITIONS.map((side, index) => ({

@@ -37,8 +37,8 @@ describe("COMPRESSION_MEASUREMENTS catalog", () => {
       assert.equal(typeof measurement.label, "string", `label for ${measurement.key}`);
       assert.equal(measurement.unit, "cm", `unit for ${measurement.key}`);
       assert.equal(typeof measurement.point, "number", `point for ${measurement.key}`);
-      assert.equal(measurement.min, 0.1, `min for ${measurement.key}`);
-      assert.equal(measurement.max, 300, `max for ${measurement.key}`);
+      assert.equal(measurement.min, 5, `min for ${measurement.key}`);
+      assert.equal(measurement.max, 150, `max for ${measurement.key}`);
     }
   });
 

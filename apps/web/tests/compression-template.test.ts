@@ -53,8 +53,8 @@ describe("buildCompressionTemplate", () => {
         assert.equal(field.fieldType, "NUMBER");
         assert.equal(field.unit, "cm");
         assert.equal(field.isRequired, false);
-        assert.equal(field.minValue, 0.1);
-        assert.equal(field.maxValue, 300);
+        assert.equal(field.minValue, 5);
+        assert.equal(field.maxValue, 150);
         assert.equal(field.sortOrder, field.metadata.point);
         assert.equal(
           field.metadata.anatomyZone,

@@ -59,10 +59,10 @@ describe("buildMpBermudaTemplate", () => {
       sharedFields.map((field) => [field.minValue, field.maxValue]),
       [
         [50, 250],
-        [1, 500],
+        [1, 250],
         [1, 60],
-        [0.1, 300],
-        [0.1, 300],
+        [5, 120],
+        [5, 120],
       ],
     );
     assert.deepEqual(fieldByKey("mpWaistToGlutealFoldLength").metadata, {
@@ -102,8 +102,8 @@ describe("buildMpBermudaTemplate", () => {
         assert.equal(field.metadata.stationId, station);
         assert.equal(field.metadata.kind, "circumference");
         assert.equal(field.unit, "cm");
-        assert.equal(field.minValue, 0.1);
-        assert.equal(field.maxValue, 300);
+        assert.equal(field.minValue, 5);
+        assert.equal(field.maxValue, 150);
       }
 
       for (const [fromStationId, toStationId] of stations.slice(0, -1).map((station, index) => [station, stations[index + 1]] as const)) {

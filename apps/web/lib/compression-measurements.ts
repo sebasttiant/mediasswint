@@ -1,3 +1,5 @@
+import { BODY_CIRCUMFERENCE_CM } from "./measurement-ranges";
+
 const LEG_POINTS = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
 ] as const;
@@ -35,7 +37,7 @@ export type CompressionMeasurementDefinition = {
   anatomyZone: AnatomyZoneId;
 };
 
-const BODY_MEASUREMENT_RANGE_CM = { min: 0.1, max: 300 } as const;
+const BODY_MEASUREMENT_RANGE_CM = BODY_CIRCUMFERENCE_CM;
 
 function buildAnatomyZoneId(
   group: "legs" | "arms",

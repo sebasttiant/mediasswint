@@ -1,3 +1,9 @@
+import {
+  CEPHALIC_CIRCUMFERENCE_CM,
+  FACE_LENGTH_CM,
+  NECK_CIRCUMFERENCE_CM,
+} from "./measurement-ranges";
+
 export const MENTONERA_TEMPLATE_CODE = "mentonera-v1";
 export const MENTONERA_TEMPLATE_NAME = "Mentonera v1";
 export const MENTONERA_TEMPLATE_VERSION = 1;
@@ -37,34 +43,37 @@ export type MentoneraTemplate = {
   sections: ReadonlyArray<MentoneraTemplateSection>;
 };
 
-const MENTONERA_RANGE_CM = { min: 0.1, max: 200 } as const;
-
 type MentoneraFieldDefinition = {
   key: string;
   label: string;
   anatomyZone: string;
   kind: MentoneraFieldKind;
+  range: { min: number; max: number };
 };
 
 // Fixed order: crown-to-chin circumference, face length, neck circumference.
+// Ranges follow gerencia Q6 (cefálico ≤65, largo ≤30, cuello ≤70).
 const MENTONERA_FIELD_DEFINITIONS: ReadonlyArray<MentoneraFieldDefinition> = [
   {
     key: "mentoneraCrownChin",
     label: "Contorno mentón–coronilla",
     anatomyZone: "head.crownChin",
     kind: "circumference",
+    range: CEPHALIC_CIRCUMFERENCE_CM,
   },
   {
     key: "mentoneraFaceLength",
     label: "Largo de cara (frente–mentón)",
     anatomyZone: "head.faceLength",
     kind: "length",
+    range: FACE_LENGTH_CM,
   },
   {
     key: "mentoneraNeck",
     label: "Contorno de cuello",
     anatomyZone: "head.neck",
     kind: "circumference",
+    range: NECK_CIRCUMFERENCE_CM,
   },
 ];
 
@@ -76,8 +85,8 @@ function toField(definition: MentoneraFieldDefinition, sortOrder: number): Mento
     unit: "cm",
     isRequired: false,
     sortOrder,
-    minValue: MENTONERA_RANGE_CM.min,
-    maxValue: MENTONERA_RANGE_CM.max,
+    minValue: definition.range.min,
+    maxValue: definition.range.max,
     metadata: {
       anatomyZone: definition.anatomyZone,
       kind: definition.kind,
