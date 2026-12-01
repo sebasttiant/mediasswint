@@ -1,6 +1,7 @@
 import { COMPRESSION_TEMPLATE_CODE } from "./compression-template";
 import { MASCARA_TEMPLATE_CODE } from "./mascara-template";
 import { MENTONERA_TEMPLATE_CODE } from "./mentonera-template";
+import { MR_TEMPLATE_CODE } from "./mr-template";
 
 export const MP_BERMUDA_TEMPLATE_CODE = "mp-bermuda-v1";
 
@@ -20,6 +21,10 @@ const TEMPLATE_CODE_BY_REFERENCE: Record<string, string> = {
   BP: MP_BERMUDA_TEMPLATE_CODE,
   BD: MP_BERMUDA_TEMPLATE_CODE,
   BI: MP_BERMUDA_TEMPLATE_CODE,
+  MR: MR_TEMPLATE_CODE,
+  MRD: MR_TEMPLATE_CODE,
+  MRI: MR_TEMPLATE_CODE,
+  MRC: MR_TEMPLATE_CODE,
 };
 
 /**

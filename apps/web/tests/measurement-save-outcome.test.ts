@@ -160,10 +160,10 @@ describe("save errors are shown in Spanish and stay attached to their field", ()
   });
 
   it("maps a 400 range error to its field, in Spanish, keeping the range", () => {
-    const body = { errors: [{ field: "valuesByKey.mpLeftWaistCircumference", message: "must be between 0.1 and 300" }] };
+    const body = { errors: [{ field: "valuesByKey.mpLeftWaistCircumference", message: "must be between 5 and 150" }] };
 
     assert.deepEqual(completionFieldErrors(body), {
-      mpLeftWaistCircumference: "Debe estar entre 0.1 y 300.",
+      mpLeftWaistCircumference: "Debe estar entre 5 y 150.",
     });
     assert.equal(interpretSaveResponse(400, body).kind, "failed");
   });

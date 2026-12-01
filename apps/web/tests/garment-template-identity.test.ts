@@ -21,7 +21,7 @@ describe("findGarmentTemplateMismatch", () => {
     assert.equal(
       findGarmentTemplateMismatch({
         sessionTemplateCode: "compression-v1",
-        requestedGarmentType: "MR",
+        requestedGarmentType: "BA",
       }),
       null,
     );
@@ -42,7 +42,7 @@ describe("findGarmentTemplateMismatch", () => {
   it("refuses relabelling a Mentonera session as anything else", () => {
     const mismatch = findGarmentTemplateMismatch({
       sessionTemplateCode: "mentonera-v1",
-      requestedGarmentType: "MR",
+      requestedGarmentType: "BA",
     });
 
     assert.ok(mismatch);

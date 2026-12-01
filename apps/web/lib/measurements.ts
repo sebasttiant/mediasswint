@@ -8,6 +8,12 @@ import {
   type MpCompletionError,
 } from "./mp-bermuda-completion";
 import { MP_BERMUDA_TEMPLATE_CODE } from "./mp-bermuda-template";
+import {
+  classifyMrCompletionSnapshot,
+  mergeAndValidateMrCompletionValues,
+  type MrCompletionError,
+} from "./mr-completion";
+import { MR_TEMPLATE_CODE } from "./mr-template";
 import { classifyPersistedSnapshot } from "./template-snapshot";
 import { recordAudit, toAuditPayload } from "@/lib/audit-log";
 
@@ -443,7 +449,8 @@ export async function updateMeasurementValues(
  */
 export type SaveAndCompleteMeasurementResult =
   | ServiceResult<{ id: string; status: "COMPLETED" }>
-  | { ok: false; error: "MP_COMPLETION_INVALID"; errors: MpCompletionError[] };
+  | { ok: false; error: "MP_COMPLETION_INVALID"; errors: MpCompletionError[] }
+  | { ok: false; error: "MR_COMPLETION_INVALID"; errors: MrCompletionError[] };
 
 export async function saveAndCompleteMeasurement(
   sessionId: string,
@@ -461,6 +468,12 @@ export async function saveAndCompleteMeasurement(
       if (!snapshotValidation.ok) return { ok: false, error: "MP_COMPLETION_INVALID", errors: snapshotValidation.errors };
       const valuesValidation = mergeAndValidateMpCompletionValues(detail.values, input.valuesByKey);
       if (!valuesValidation.ok) return { ok: false, error: "MP_COMPLETION_INVALID", errors: valuesValidation.errors };
+    }
+    if (detail.templateSnapshot.code === MR_TEMPLATE_CODE) {
+      const snapshotValidation = classifyMrCompletionSnapshot(detail.templateSnapshot);
+      if (!snapshotValidation.ok) return { ok: false, error: "MR_COMPLETION_INVALID", errors: snapshotValidation.errors };
+      const valuesValidation = mergeAndValidateMrCompletionValues(detail.values, input.valuesByKey);
+      if (!valuesValidation.ok) return { ok: false, error: "MR_COMPLETION_INVALID", errors: valuesValidation.errors };
     }
     if (getHeadSnapshotCompletionBlock(detail.templateSnapshot)) {
       return { ok: false, error: "INCOMPLETE_TEMPLATE_SNAPSHOT" };
@@ -485,7 +498,15 @@ export async function saveAndCompleteMeasurement(
             const validation = mergeAndValidateMpCompletionValues(persisted, input.valuesByKey);
             return validation.ok ? null : validation.errors;
           }
-        : undefined;
+        : detail.templateSnapshot.code === MR_TEMPLATE_CODE
+          ? (valuesByFieldId: ReadonlyMap<string, number | null>) => {
+              const persisted = Object.fromEntries(
+                snapshotFields.map((field) => [field.key, valuesByFieldId.get(field.id) ?? null]),
+              );
+              const validation = mergeAndValidateMrCompletionValues(persisted, input.valuesByKey);
+              return validation.ok ? null : validation.errors;
+            }
+          : undefined;
     const draft = {
       sessionId,
       ...(validatePersistedValues ? { validatePersistedValues } : {}),
@@ -513,6 +534,9 @@ export async function saveAndCompleteMeasurement(
         : { status: "INVALID_STATE" as const };
     if (result.status === "NOT_FOUND") return { ok: false, error: "NOT_FOUND" };
     if (result.status === "COMPLETION_INVALID") {
+      if (detail.templateSnapshot.code === MR_TEMPLATE_CODE) {
+        return { ok: false, error: "MR_COMPLETION_INVALID", errors: result.errors };
+      }
       return { ok: false, error: "MP_COMPLETION_INVALID", errors: result.errors };
     }
     if (result.status !== "COMPLETED") return { ok: false, error: "INVALID_STATE" };

@@ -3,6 +3,7 @@ import {
   syncMascaraTemplate,
   syncMentoneraTemplate,
   syncMpBermudaTemplate,
+  syncMrTemplate,
 } from "@/lib/measurement-templates";
 
 async function main() {
@@ -24,6 +25,11 @@ async function main() {
   const mpBermudaResult = await syncMpBermudaTemplate();
   console.log(
     `[templates:seed] synced template ${mpBermudaResult.templateId} (${mpBermudaResult.sectionsCount} sections, ${mpBermudaResult.fieldsCount} fields)`,
+  );
+
+  const mrResult = await syncMrTemplate();
+  console.log(
+    `[templates:seed] synced template ${mrResult.templateId} (${mrResult.sectionsCount} sections, ${mrResult.fieldsCount} fields)`,
   );
 }
 

@@ -9,6 +9,7 @@ import { MASCARA_TEMPLATE_CODE } from "@/lib/mascara-template";
 import { MENTONERA_TEMPLATE_CODE } from "@/lib/mentonera-template";
 import type { TemplateSnapshot, TemplateSnapshotField } from "@/lib/measurements";
 import { MP_BERMUDA_ENDPOINT_LABELS, MP_BERMUDA_TEMPLATE_CODE } from "@/lib/mp-bermuda-template";
+import { MR_ENDPOINT_LABELS, MR_TEMPLATE_CODE } from "@/lib/mr-template";
 
 export type MeasurementUiGroup = "legs" | "arms";
 export type MeasurementUiSide = "right" | "left";
@@ -226,6 +227,58 @@ export function buildMpBermudaFields(snapshot: TemplateSnapshot): TemplateSnapsh
 // shell that cannot project its fields at all.
 export function usesMpBermudaLayout(snapshot: TemplateSnapshot): boolean {
   return snapshot.code === MP_BERMUDA_TEMPLATE_CODE;
+}
+
+export function usesMrLayout(snapshot: TemplateSnapshot): boolean {
+  return snapshot.code === MR_TEMPLATE_CODE;
+}
+
+export type MrFieldStripItem = {
+  key: string;
+  label: string;
+  unit: string;
+  minValue: number;
+  maxValue: number;
+  isRequired: boolean;
+  side: "right" | "left" | null;
+  station: string | null;
+  endpoints: string | null;
+};
+
+function toMrEndpointLabel(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0) return null;
+  return Object.hasOwn(MR_ENDPOINT_LABELS, value) ? MR_ENDPOINT_LABELS[value]! : null;
+}
+
+export function buildMrFields(snapshot: TemplateSnapshot): TemplateSnapshotField[] {
+  const fields: TemplateSnapshotField[] = [];
+  for (const section of [...snapshot.sections].sort((a, b) => a.sortOrder - b.sortOrder)) {
+    for (const field of [...section.fields].sort((a, b) => a.sortOrder - b.sortOrder)) {
+      fields.push(field);
+    }
+  }
+  return fields;
+}
+
+export function buildMrFieldStripItems(snapshot: TemplateSnapshot): MrFieldStripItem[] {
+  return buildMrFields(snapshot).map((field) => {
+    const from = toMrEndpointLabel(field.metadata.fromStationId);
+    const to = toMrEndpointLabel(field.metadata.toStationId);
+    const side =
+      field.metadata.side === "right" || field.metadata.side === "left" ? field.metadata.side : null;
+
+    return {
+      key: field.key,
+      label: field.label,
+      unit: field.unit,
+      minValue: field.minValue,
+      maxValue: field.maxValue,
+      isRequired: field.isRequired,
+      side,
+      station: toMrEndpointLabel(field.metadata.stationId),
+      endpoints: from && to ? `${from} → ${to}` : null,
+    };
+  });
 }
 
 export function buildMpBermudaFieldStripItems(snapshot: TemplateSnapshot): MpBermudaFieldStripItem[] {

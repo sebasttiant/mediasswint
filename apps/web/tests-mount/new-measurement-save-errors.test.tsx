@@ -45,7 +45,7 @@ const MP_REFUSAL = {
   ],
 };
 const RANGE_REFUSAL = {
-  errors: [{ field: "valuesByKey.mpLeftWaistCircumference", message: "must be between 0.1 and 300" }],
+  errors: [{ field: "valuesByKey.mpLeftWaistCircumference", message: "must be between 5 and 150" }],
 };
 
 type Reply = { status: number; body: unknown };
@@ -138,7 +138,7 @@ describe("MP editor: save errors are visible, in Spanish, and never stale", () =
     await press(/Guardar borrador/, { status: 400, body: RANGE_REFUSAL });
 
     assert.deepEqual(invalidKeys(), ["mpLeftWaistCircumference"]);
-    assert.equal(errorText("mpLeftWaistCircumference"), "Debe estar entre 0.1 y 300.");
+    assert.equal(errorText("mpLeftWaistCircumference"), "Debe estar entre 5 y 150.");
     assert.match(bodyText(), /No se pudieron guardar las medidas/);
     assert.doesNotMatch(bodyText(), /must be between/);
     assert.deepEqual(pushed, [], "a refused save must keep the editor open");
