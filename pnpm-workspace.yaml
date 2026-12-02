@@ -27,6 +27,8 @@ overrides:
   baseline-browser-mapping: "^2.11.0"
   browserslist: "^4.28.7"
   "@hono/node-server": ">=2.1.6"
+  # GHSA-37g9-w4hg-h9qr: ws <8.23.0 (test-only, via happy-dom).
+  "ws@8": ">=8.23.0"
   # Patched per major line on purpose: brace-expansion 5 exports a named
   # `expand` instead of a callable default, so forcing every consumer onto 5.x
   # breaks the CommonJS `require('brace-expansion')(...)` call that minimatch 3
