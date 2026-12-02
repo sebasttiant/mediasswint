@@ -35,6 +35,11 @@ export function focusMpBermudaField(
   key: string,
   doc: Pick<Document, "getElementById"> | null,
 ): void {
+  const sticky = doc?.getElementById(`mp-active-${key}`);
+  if (sticky instanceof Object && typeof sticky.focus === "function") {
+    sticky.focus();
+    return;
+  }
   const input = doc?.getElementById(mpBermudaFieldInputId(key));
   if (input instanceof Object && typeof input.focus === "function") input.focus();
 }

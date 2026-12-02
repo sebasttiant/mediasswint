@@ -35,7 +35,7 @@ export default function UxPreviewPage() {
                 Ver medición como en patients
               </p>
               <p className="font-display text-lg font-bold leading-tight sm:text-xl">
-                Misma pantalla de medidas (MR) · sin login
+                Medición MR / MP · sin login
               </p>
             </div>
           </div>

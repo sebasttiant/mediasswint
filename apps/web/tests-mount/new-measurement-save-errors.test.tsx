@@ -110,7 +110,9 @@ describe("MP editor: save errors are visible, in Spanish, and never stale", () =
   const invalidKeys = () =>
     [...doc().querySelectorAll('input[aria-invalid="true"]')].map((element) => element.id.replace("mp-field-", ""));
   const errorText = (key: string) => {
-    const ids = (input(key).getAttribute("aria-describedby") ?? "").split(/\s+/);
+    const field = input(key);
+    if (!field) return null;
+    const ids = (field.getAttribute("aria-describedby") ?? "").split(/\s+/);
     return ids.map((id) => doc().getElementById(id)).find((node) => node?.getAttribute("role") === "alert")?.textContent ?? null;
   };
   const bodyText = () => doc().body.textContent ?? "";
