@@ -12,8 +12,8 @@ import { Card, CardBody, CardHeader } from "./_components/ui/card";
 import { Avatar } from "./_components/dashboard/avatar";
 import { DashboardWelcome } from "./_components/dashboard/dashboard-welcome";
 import { DataTable, type DataTableColumn } from "./_components/dashboard/data-table";
+import { MeasurementGuideExample } from "./_components/dashboard/measurement-guide-example";
 import { PendingTimeline } from "./_components/dashboard/pending-timeline";
-import { QuickActions } from "./_components/dashboard/quick-actions";
 import { StatusBadge } from "./_components/dashboard/status-badge";
 import type { DashboardMeasurement, DashboardOperation, DashboardPatient } from "@/lib/dashboard";
 import { formatClinicDate } from "@/lib/datetime";
@@ -49,18 +49,18 @@ const MEASUREMENT_COLUMNS: DataTableColumn<DashboardMeasurement>[] = [
     key: "date",
     header: "Fecha",
     render: (row) => (
-      <span className="text-slate-400">{formatClinicDate(row.measuredAt)}</span>
+      <span className="text-slate-500">{formatClinicDate(row.measuredAt)}</span>
     ),
   },
   {
     key: "garment",
     header: "Prenda",
-    render: (row) => <span className="text-slate-400">{row.garmentType ?? "—"}</span>,
+    render: (row) => <span className="text-slate-500">{row.garmentType ?? "—"}</span>,
   },
   {
     key: "class",
     header: "Clase",
-    render: (row) => <span className="text-slate-400">{row.compressionClass ?? "—"}</span>,
+    render: (row) => <span className="text-slate-500">{row.compressionClass ?? "—"}</span>,
   },
   {
     key: "action",
@@ -97,7 +97,7 @@ const PATIENT_COLUMNS: DataTableColumn<DashboardPatient>[] = [
     key: "document",
     header: "Documento",
     render: (row) => (
-      <span className="text-slate-400">
+      <span className="text-slate-500">
         {[row.documentType, row.documentNumber].filter(Boolean).join(" ") || "—"}
       </span>
     ),
@@ -106,7 +106,7 @@ const PATIENT_COLUMNS: DataTableColumn<DashboardPatient>[] = [
     key: "since",
     header: "Alta",
     render: (row) => (
-      <span className="text-slate-400">{formatClinicDate(row.createdAt)}</span>
+      <span className="text-slate-500">{formatClinicDate(row.createdAt)}</span>
     ),
   },
 ];
@@ -131,7 +131,7 @@ const OPERATION_COLUMNS: DataTableColumn<DashboardOperation>[] = [
   {
     key: "garment",
     header: "Prenda",
-    render: (row) => <span className="text-slate-400">{row.garmentType ?? "—"}</span>,
+    render: (row) => <span className="text-slate-500">{row.garmentType ?? "—"}</span>,
   },
   {
     key: "status",
@@ -158,6 +158,32 @@ const OPERATION_COLUMNS: DataTableColumn<DashboardOperation>[] = [
   },
 ];
 
+/** Compact tile for a pending-work count. Each number appears only once on the page. */
+function PendingTile({
+  label,
+  value,
+  tone,
+  href,
+}: {
+  label: string;
+  value: number;
+  tone: "brand" | "ink";
+  href: string;
+}) {
+  const valueClass = tone === "brand" ? "text-brand" : "text-stone-900";
+  return (
+    <Link
+      href={href}
+      className="group rounded-2xl border border-stone-200 bg-white px-5 py-4 transition hover:border-stone-300 hover:shadow-sm"
+    >
+      <p className="text-[13px] font-semibold text-stone-500">{label}</p>
+      <strong className={`mt-2 block font-display text-4xl font-bold leading-none tabular-nums ${valueClass}`}>
+        {value}
+      </strong>
+    </Link>
+  );
+}
+
 export default async function DashboardPage() {
   const sessionCookie = (await cookies()).get(getSessionCookieName())?.value;
   const request = new Request("http://localhost/", {
@@ -175,20 +201,41 @@ export default async function DashboardPage() {
   return (
     <AppShell
       currentPath="/"
-      description="Pacientes, mediciones y operaciones del día — claro y a mano."
+      description="Pacientes, mediciones y operaciones del día."
       kicker="MEDIASSWINT · Gestión Interna"
       title="Panel de gestión"
       role={user.role}
       userLabel={user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido"}
     >
-      <div className="space-y-8">
-        <DashboardWelcome
-          userName={user.fullName}
-          openDrafts={data.openMeasurementDraftsCount}
-          activeOperations={data.activeOperationsCount}
-        />
+      <div className="space-y-6">
+        <DashboardWelcome userName={user.fullName} />
 
-        <QuickActions />
+        <section aria-label="Indicadores clave" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            icon="users"
+            iconClassName="bg-stone-100 text-stone-700"
+            label="Pacientes totales"
+            value={data.totalPatients}
+          />
+          <KpiCard
+            icon="calendar"
+            iconClassName="bg-brand/10 text-brand"
+            label="Creados hoy"
+            value={data.patientsCreatedTodayCount}
+          />
+          <KpiCard
+            icon="activity"
+            iconClassName="bg-stone-100 text-stone-700"
+            label="Finalizadas hoy"
+            value={data.completedMeasurementsTodayCount}
+          />
+          <KpiCard
+            icon="briefcase"
+            iconClassName="bg-stone-100 text-stone-700"
+            label="Operaciones activas"
+            value={data.activeOperationsCount}
+          />
+        </section>
 
         <section aria-label="Trabajo del día" className="grid gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-2">
@@ -202,24 +249,24 @@ export default async function DashboardPage() {
             />
             <CardBody className="space-y-6">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-slate-50 px-4 py-4">
-                  <p className="text-sm font-medium text-slate-500">Saldos por cobrar</p>
-                  <strong className="mt-2 block font-display text-4xl font-bold leading-none tabular-nums text-brand">
-                    {data.pendingWork.paymentFollowUpsCount}
-                  </strong>
-                </div>
-                <div className="rounded-2xl bg-slate-50 px-4 py-4">
-                  <p className="text-sm font-medium text-slate-500">Producción / entrega</p>
-                  <strong className="mt-2 block font-display text-4xl font-bold leading-none tabular-nums text-slate-900">
-                    {data.pendingWork.productionFollowUpsCount}
-                  </strong>
-                </div>
-                <div className="rounded-2xl bg-slate-50 px-4 py-4">
-                  <p className="text-sm font-medium text-slate-500">Mediciones a continuar</p>
-                  <strong className="mt-2 block font-display text-4xl font-bold leading-none tabular-nums text-slate-900">
-                    {data.pendingWork.draftMeasurementsCount}
-                  </strong>
-                </div>
+                <PendingTile
+                  label="Saldos por cobrar"
+                  value={data.pendingWork.paymentFollowUpsCount}
+                  tone="brand"
+                  href="/operations"
+                />
+                <PendingTile
+                  label="Producción / entrega"
+                  value={data.pendingWork.productionFollowUpsCount}
+                  tone="ink"
+                  href="/operations"
+                />
+                <PendingTile
+                  label="Mediciones a continuar"
+                  value={data.pendingWork.draftMeasurementsCount}
+                  tone="ink"
+                  href="/patients"
+                />
               </div>
 
               <PendingTimeline items={data.pendingWork.items} />
@@ -229,15 +276,15 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader title="Caja del día" />
             <CardBody className="space-y-4">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Total abonado</p>
-                <p className="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">
+              <div className="rounded-2xl bg-stone-50 px-5 py-4 ring-1 ring-stone-200/70">
+                <p className="text-[13px] font-semibold text-stone-500">Total abonado</p>
+                <p className="mt-1.5 font-display text-3xl font-bold tabular-nums text-stone-900">
                   {formatCurrency(data.totalDeposits)}
                 </p>
               </div>
-              <div className="rounded-2xl bg-slate-50 px-4 py-3.5">
-                <p className="text-sm font-medium text-slate-500">Saldo pendiente</p>
-                <p className="mt-1 font-display text-2xl font-bold tabular-nums text-brand">
+              <div className="rounded-2xl border border-brand/20 bg-brand/5 px-5 py-4">
+                <p className="text-[13px] font-semibold text-stone-600">Saldo pendiente</p>
+                <p className="mt-1.5 font-display text-3xl font-bold tabular-nums text-brand">
                   {formatCurrency(data.totalPendingBalance)}
                 </p>
               </div>
@@ -246,33 +293,6 @@ export default async function DashboardPage() {
               </Button>
             </CardBody>
           </Card>
-        </section>
-
-        <section aria-label="Indicadores clave" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            icon="users"
-            iconClassName="bg-slate-100 text-slate-700"
-            label="Pacientes totales"
-            value={data.totalPatients}
-          />
-          <KpiCard
-            icon="calendar"
-            iconClassName="bg-brand/10 text-brand"
-            label="Creados hoy"
-            value={data.patientsCreatedTodayCount}
-          />
-          <KpiCard
-            icon="activity"
-            iconClassName="bg-slate-100 text-slate-700"
-            label="Finalizadas hoy"
-            value={data.completedMeasurementsTodayCount}
-          />
-          <KpiCard
-            icon="briefcase"
-            iconClassName="bg-slate-100 text-slate-700"
-            label="Operaciones activas"
-            value={data.activeOperationsCount}
-          />
         </section>
 
         <section aria-label="Actividad reciente" className="grid gap-6 xl:grid-cols-2">
@@ -327,6 +347,10 @@ export default async function DashboardPage() {
               />
             </CardBody>
           </Card>
+        </section>
+
+        <section aria-label="Guía de medición">
+          <MeasurementGuideExample />
         </section>
       </div>
     </AppShell>

@@ -1,16 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList } from "lucide-react";
 
-import { BrandLockup } from "../brand/brand-mark";
 import { Button } from "../ui/button";
-import { MeasurementGuideExample } from "./measurement-guide-example";
 
 type DashboardWelcomeProps = {
   userName: string | null;
-  openDrafts: number;
-  activeOperations: number;
 };
 
 function todayLabel(): string {
@@ -25,11 +21,7 @@ function subscribeNever(): () => void {
   return () => undefined;
 }
 
-export function DashboardWelcome({
-  userName,
-  openDrafts,
-  activeOperations,
-}: DashboardWelcomeProps) {
+export function DashboardWelcome({ userName }: DashboardWelcomeProps) {
   const greetingName = userName?.trim() || "equipo";
   // Client-only date avoids SSR locale mismatch / hydration noise.
   const dateLabel = useSyncExternalStore(subscribeNever, todayLabel, () => "");
@@ -37,59 +29,45 @@ export function DashboardWelcome({
   return (
     <section
       aria-label="Bienvenida del día"
-      className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr] lg:items-stretch"
+      className="relative overflow-hidden rounded-[1.75rem] bg-[#111113] px-6 py-8 text-white shadow-[0_24px_60px_-24px_rgba(15,23,42,0.55)] sm:px-10 sm:py-10"
     >
-      {/* Light panel — paper-form clarity, never a black first load */}
-      <div className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-[1.75rem] bg-white px-6 py-8 shadow-elevated ring-1 ring-slate-200/80 sm:px-9 sm:py-10">
-        <div
-          className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-brand/10 blur-3xl"
-          aria-hidden="true"
-        />
+      <div
+        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/30 blur-[90px]"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand via-brand to-transparent"
+        aria-hidden="true"
+      />
 
-        <div className="relative space-y-6">
-          <BrandLockup variant="full" />
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
+      <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-300">
             {dateLabel ? `Hoy · ${dateLabel}` : "Hoy"}
           </p>
-          <div className="space-y-3">
-            <h2 className="font-display text-[2.15rem] font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[2.45rem]">
-              Hola, {greetingName}
-            </h2>
-            <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Acá no se mide. Flujo: paciente (datos demográficos) → tipo de prenda → medición →
-              operación. Claro, ordenado, como el papel.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Button href="/patients" variant="primary" size="lg">
-              Ir a pacientes
-              <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
-            </Button>
-            <Button href="/help" variant="secondary" size="lg">
-              <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
-              Manual
-            </Button>
-          </div>
+          <h2 className="mt-3 text-[2rem] font-black leading-[1.1] tracking-tight sm:text-[2.5rem]">
+            Hola, {greetingName}
+          </h2>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-stone-400">
+            Pacientes, medidas y operaciones del día en un solo lugar.
+          </p>
         </div>
 
-        <dl className="relative grid max-w-lg grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-slate-50 px-4 py-3.5 ring-1 ring-slate-200/80">
-            <dt className="text-sm font-medium text-slate-500">Mediciones abiertas</dt>
-            <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">
-              {openDrafts}
-            </dd>
-          </div>
-          <div className="rounded-2xl bg-slate-50 px-4 py-3.5 ring-1 ring-slate-200/80">
-            <dt className="text-sm font-medium text-slate-500">Operaciones activas</dt>
-            <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">
-              {activeOperations}
-            </dd>
-          </div>
-        </dl>
+        <div className="flex flex-wrap gap-3">
+          <Button href="/patients" variant="primary" size="lg">
+            Ir a pacientes
+            <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+          </Button>
+          <Button href="/operations" variant="secondary" size="lg" className="border-white/15 bg-white/10 text-white hover:bg-white/15">
+            <ClipboardList size={18} strokeWidth={1.75} aria-hidden="true" />
+            Operaciones
+          </Button>
+          <Button href="/help" variant="secondary" size="lg" className="border-white/15 bg-white/10 text-white hover:bg-white/15">
+            <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+            Manual
+          </Button>
+        </div>
       </div>
-
-      <MeasurementGuideExample />
     </section>
   );
 }
