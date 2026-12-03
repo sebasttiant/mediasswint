@@ -16,13 +16,13 @@ export type MrGuideSide = "right" | "left";
 
 /** Intact paper figure (label wiped only). Both legs share it. */
 const FIGURE = {
-  src: "/format-refs/mr-leg-right-base.png?v=paper16",
+  src: "/format-refs/mr-leg-right-base.png?v=paper17",
   width: 604,
   height: 607,
 } as const;
 
 const BRAND_RED = "#b30303";
-const PAPER_TAPE_VERSION = "paper15";
+const PAPER_TAPE_VERSION = "paper16";
 
 /** Leg tap zones from measure.png red endpoints — mapping only, not drawn. */
 const PAPER_TAPES = {

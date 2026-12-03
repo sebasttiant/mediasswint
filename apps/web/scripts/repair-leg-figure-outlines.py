@@ -13,13 +13,19 @@ MR leg pending overlays (mr-leg-right-tape-<station>-hide.png)
   where the band met the silhouette. Each hide overlay is rebuilt over the filled
   overlay's footprint: every red-tinted pixel becomes paper or neutral ink in the
   share it mixed with the band, so a pending station shows the intact silhouette
-  and toe line. Neutral pixels are left transparent (the base shows through).
+  and toe line. A 4 px opaque copy of the base surrounds each cover so the browser's
+  per-layer downscaling cannot bleed the band red through as pink lines.
+
+MR leg base (mr-leg-right-base.png)
+  Two stray red annotation arrows next to "Debajo de la rodilla" and the light-gray
+  specks left on open paper next to the bands are cleared to paper.
 
 Guarantees (the script aborts without writing if any fails):
   * MP: only pixels inside the gap windows or the isolated dots change, and none gets
     lighter except those dots; after the repair every gap row has outline ink.
   * MR: base + every hide overlay has no red or pink pixel left inside the leg zone;
-    only red-tinted pixels are covered, and the filled overlays are not modified.
+    only red-tinted pixels are recoloured, the margin copies the base exactly, and the
+    filled overlays are not modified. The base keeps no red outside the leg zone.
 
 Usage (repo root):
   python3 apps/web/scripts/repair-leg-figure-outlines.py --format-refs apps/web/public/format-refs
@@ -59,6 +65,14 @@ MR_INK_LUM = 32.0  # luminance of the silhouette ink
 MR_STROKE_MAX = 90  # filled-cover pixels darker than this are its outline stroke
 MR_MIN_STROKE_PX = 3
 MR_STROKE_INK = 60  # mean tone of the anti-aliased 1 px outline next to the bands
+# Opaque copy of the base around each hide cover: the browser resamples every layer on
+# its own, and a cover edge right on the band would let the base red bleed as pink lines.
+MR_EDGE_MARGIN = 4
+MR_ARROW_TINT = 2  # faint pink fringe of the stray red arrows next to the labels
+MR_SPECK_LUM = 235  # darker than paper
+MR_SPECK_DARKEST = 120  # outline fragments are darker than any speck
+MR_SPECK_INK = 100
+MR_SPECK_MAX_PX = 4
 
 
 def fail(message: str) -> None:
@@ -180,23 +194,71 @@ def is_pink(rgb: np.ndarray) -> np.ndarray:
     return (r - g > MR_PINK_DELTA) & (r - b > MR_PINK_DELTA)
 
 
-def repair_mr(folder: Path) -> None:
-    base = np.asarray(Image.open(folder / "mr-leg-right-base.png").convert("RGB"))
-    base_lum = np.asarray(Image.open(folder / "mr-leg-right-base.png").convert("L")).astype(float)
-    leg = np.zeros(base_lum.shape, dtype=bool)
-    leg[:, :MR_LEG_MAX_X] = True
-    red = is_pink(base) & leg
-
+def unband(lum: np.ndarray) -> np.ndarray:
     # A red-tinted pixel mixes band red with paper (lighter than the band) or with ink
     # (darker). Paper mixes become paper; ink mixes become the same share of ink on
     # paper, which rebuilds the outline and the toe line with their own weight.
-    ink_share = np.clip((MR_BAND_LUM - base_lum) / (MR_BAND_LUM - MR_INK_LUM), 0.0, 1.0)
-    unbanded = np.round(255.0 - ink_share * (255.0 - MR_INK_LUM)).astype(np.uint8)
+    ink_share = np.clip((MR_BAND_LUM - lum) / (MR_BAND_LUM - MR_INK_LUM), 0.0, 1.0)
+    return np.round(255.0 - ink_share * (255.0 - MR_INK_LUM)).astype(np.uint8)
+
+
+def find_mr_specks(rgb: np.ndarray, lum: np.ndarray, leg: np.ndarray) -> np.ndarray:
+    """Light-gray dots left on open paper next to the bands (not outline fragments)."""
+    red = is_pink(rgb)
+    pending = np.where(red, unband(lum), lum)
+    gray = (pending < MR_SPECK_LUM) & leg
+    labels, count = ndi.label(gray, structure=np.ones((3, 3)))
+    ink = ndi.binary_dilation((pending < MR_SPECK_INK) & leg, iterations=2)
+    specks = np.zeros(gray.shape, dtype=bool)
+    for index, region in enumerate(ndi.find_objects(labels), start=1):
+        component = labels[region] == index
+        if component.sum() > MR_SPECK_MAX_PX or pending[region][component].min() < MR_SPECK_DARKEST:
+            continue
+        if (ink[region] & component).any():
+            continue
+        specks[region] |= component
+    return specks
+
+
+def clean_mr_base(path: Path, leg: np.ndarray) -> None:
+    base = np.asarray(Image.open(path).convert("RGB"))
+    lum = np.asarray(Image.open(path).convert("L")).astype(float)
+    arrows = is_pink(base) & ~leg
+    r, g, b = (base[..., i].astype(int) for i in range(3))
+    fringe = ndi.binary_dilation(arrows, iterations=1) & ~leg & (r - np.maximum(g, b) >= MR_ARROW_TINT)
+    specks = find_mr_specks(base, lum, leg)
+    cleared = arrows | fringe | specks
+    if not cleared.any():
+        print("MR base: already clean")
+        return
+    fixed = base.copy()
+    fixed[cleared] = 255
+    if (is_pink(fixed) & ~leg).any():
+        fail("MR base still has red outside the leg after removing the arrows")
+    Image.fromarray(fixed, "RGB").save(path, optimize=True)
+    print(f"MR base: {int((arrows | fringe).sum())} arrow px and {int(specks.sum())} speck px cleared")
+
+
+def repair_mr(folder: Path) -> None:
+    base_path = folder / "mr-leg-right-base.png"
+    shape = np.asarray(Image.open(base_path).convert("L")).shape
+    leg = np.zeros(shape, dtype=bool)
+    leg[:, :MR_LEG_MAX_X] = True
+    clean_mr_base(base_path, leg)
+
+    base = np.asarray(Image.open(base_path).convert("RGB"))
+    base_lum = np.asarray(Image.open(base_path).convert("L")).astype(float)
+    red = is_pink(base) & leg
+    unbanded = unband(base_lum)
+    filled_by_station = {
+        station: np.asarray(Image.open(folder / f"mr-leg-right-tape-{station}-filled.png").convert("RGBA"))
+        for station in MR_STATIONS
+    }
 
     composite = base.astype(float)
     outputs: dict[str, np.ndarray] = {}
     for station in MR_STATIONS:
-        filled = np.asarray(Image.open(folder / f"mr-leg-right-tape-{station}-filled.png").convert("RGBA"))
+        filled = filled_by_station[station]
         opaque = filled[..., 3] > 0
         band = ndi.binary_dilation(opaque, iterations=MR_FRINGE_ITERATIONS) & red
         # Where the band hid the outline completely, the filled cover's 1 px outline stroke
@@ -210,6 +272,15 @@ def repair_mr(folder: Path) -> None:
         cover = band | stroke
         hide = np.zeros(filled.shape, dtype=np.uint8)
         hide[cover] = np.stack([gray[cover]] * 3 + [np.full(int(cover.sum()), 255, np.uint8)], axis=1)
+        # The margin never reaches another station's band or cover, which keep their own state.
+        others = np.zeros(cover.shape, dtype=bool)
+        for other, other_filled in filled_by_station.items():
+            if other != station:
+                others |= other_filled[..., 3] > 0
+        others = ndi.binary_dilation(others, iterations=1)
+        margin = ndi.binary_dilation(cover, iterations=MR_EDGE_MARGIN) & ~cover & ~red & ~others
+        hide[margin, :3] = base[margin]
+        hide[margin, 3] = 255
         outputs[station] = hide
         alpha = hide[..., 3:4].astype(float) / 255.0
         composite = composite * (1 - alpha) + hide[..., :3].astype(float) * alpha
