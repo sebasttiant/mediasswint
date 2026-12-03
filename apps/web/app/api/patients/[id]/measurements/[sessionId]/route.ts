@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { type AuthUser } from "@/lib/auth";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import { resolveCanonicalGarmentIdentity } from "@/lib/garment-template-identity";
 import { getHeadSnapshotCompletionBlock } from "@/lib/head-measurement-layout";
 import {
@@ -390,11 +390,11 @@ export async function handlePatchMeasurementRequest(
   return NextResponse.json(refreshed.value, { status: 200 });
 }
 
-export const GET = withAuth<Params>(async (request, ctx, { user }) =>
+export const GET = withAccess<Params>({ module: "patients", write: "measurements.write" }, async (request, ctx, { user }) =>
   handleGetMeasurementRequest(request, ctx, user),
 );
 
-export const PATCH = withAuth<Params>(async (request, ctx, { user }) =>
+export const PATCH = withAccess<Params>({ module: "patients", write: "measurements.write" }, async (request, ctx, { user }) =>
   handlePatchMeasurementRequest(request, ctx, user),
 );
 

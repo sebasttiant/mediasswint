@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
+import { effectiveAccessOf } from "@/lib/access/policy";
 import { redirect } from "next/navigation";
 
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
+import { hasModuleAccess } from "@/lib/access/policy";
 import { isPaymentMethod, resolveCashboxRange } from "@/lib/cashbox";
 import {
   fetchCashCountDetail,
@@ -33,6 +35,10 @@ export default async function FinanceDailyCashboxPage({
     redirect("/login");
   }
 
+  if (!hasModuleAccess(user, "finance")) {
+    redirect("/");
+  }
+
   const today = toCashboxDateKeyForForm(new Date());
   const params = await searchParams;
   // Default to "Hoy" instead of the full ledger: the range drives both the DB query
@@ -59,6 +65,7 @@ export default async function FinanceDailyCashboxPage({
       kicker="MEDIASSWINT · Caja y Finanzas"
       title="Caja diaria"
       role={user.role}
+      modules={effectiveAccessOf(user).modules}
       userLabel={user.fullName ?? undefined}
     >
       <FinanceClient

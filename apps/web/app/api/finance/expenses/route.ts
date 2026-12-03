@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import { createExpense, type CreateExpenseInput } from "@/lib/finance";
 import type { ServiceResult } from "@/lib/operations";
 
@@ -63,4 +63,4 @@ export async function handleCreateExpenseRequest(
   return NextResponse.json(result.value, { status: 201 });
 }
 
-export const POST = withAuth(async (request) => handleCreateExpenseRequest(request));
+export const POST = withAccess({ module: "finance", write: "finance.write" }, async (request) => handleCreateExpenseRequest(request));

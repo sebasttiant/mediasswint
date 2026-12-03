@@ -23,8 +23,18 @@ export type SafeUser = {
   fullName: string | null;
   role: UserRole;
   isActive: boolean;
+  /** Stored per-user module list (JSON); null = inherit the role defaults. */
+  accessModules?: unknown;
+  /** Stored per-user permission list (JSON); null = inherit the role defaults. */
+  accessPermissions?: unknown;
   createdAt: Date;
   updatedAt: Date;
+};
+
+/** Per-user access write: null in either list means "inherit the profile". */
+export type UserAccessUpdate = {
+  modules: readonly string[] | null;
+  permissions: readonly string[] | null;
 };
 
 type FullUser = SafeUser & { passwordHash: string };
@@ -50,6 +60,7 @@ export type UsersRepository = {
   setActive(tx: TxHandle, id: string, isActive: boolean): Promise<FullUser>;
   updateFullName(id: string, fullName: string): Promise<FullUser>;
   updatePasswordHash(id: string, passwordHash: string): Promise<FullUser>;
+  updateAccess?(id: string, input: UserAccessUpdate): Promise<FullUser>;
 };
 
 // ---------------------------------------------------------------------------
@@ -76,6 +87,8 @@ const defaultRepository: UsersRepository = {
         fullName: true,
         role: true,
         isActive: true,
+        accessModules: true,
+        accessPermissions: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -117,6 +130,18 @@ const defaultRepository: UsersRepository = {
   async updatePasswordHash(id, passwordHash) {
     const prisma = getPrisma();
     return prisma.user.update({ where: { id }, data: { passwordHash } });
+  },
+
+  async updateAccess(id, input) {
+    const prisma = getPrisma();
+    // Prisma needs DbNull (not JS null) to store SQL NULL in a Json column.
+    return prisma.user.update({
+      where: { id },
+      data: {
+        accessModules: input.modules === null ? Prisma.DbNull : [...input.modules],
+        accessPermissions: input.permissions === null ? Prisma.DbNull : [...input.permissions],
+      },
+    });
   },
 };
 
@@ -458,6 +483,58 @@ export async function updateUserPassword(
     return { ok: true, value: safe };
   } catch (error) {
     console.error("[users:updatePassword]", error);
+    return { ok: false, error: "UNKNOWN" };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// updateUserAccess — per-user modules and permissions (audited)
+// ---------------------------------------------------------------------------
+
+export type UpdateAccessResult =
+  | { ok: true; value: SafeUser }
+  | { ok: false; error: "NOT_FOUND" | "NOT_EDITABLE" | "UNKNOWN" };
+
+/**
+ * Stores the explicit module and permission lists for one user. Administrators are
+ * not editable here: they always have full access. Every change is audited with the
+ * before and after lists (no secrets).
+ */
+export async function updateUserAccess(
+  id: string,
+  input: UserAccessUpdate,
+  actorUserId: string,
+  repository: UsersRepository = defaultRepository,
+  auditFn: AuditFn = recordAudit,
+): Promise<UpdateAccessResult> {
+  try {
+    const existing = await repository.getById(id);
+    if (!existing) {
+      return { ok: false, error: "NOT_FOUND" };
+    }
+    if (existing.role === "ADMIN") {
+      return { ok: false, error: "NOT_EDITABLE" };
+    }
+
+    if (!repository.updateAccess) {
+      return { ok: false, error: "UNKNOWN" };
+    }
+    const updated = await repository.updateAccess(id, input);
+    const { passwordHash: _ph, ...safe } = updated;
+
+    await auditFn({
+      action: "UPDATE",
+      entityType: "User",
+      entityId: id,
+      diff: {
+        before: { accessModules: existing.accessModules, accessPermissions: existing.accessPermissions },
+        after: { accessModules: updated.accessModules, accessPermissions: updated.accessPermissions },
+      },
+    });
+
+    return { ok: true, value: safe };
+  } catch (error) {
+    console.error("[users:updateAccess]", error);
     return { ok: false, error: "UNKNOWN" };
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { type AuthUser } from "@/lib/auth";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import { parseUpdatePatientInput } from "@/lib/patients-input";
 import { getPatient, updatePatient } from "@/lib/patients";
 
@@ -87,10 +87,10 @@ export async function handlePatchPatientRequest(
   return NextResponse.json(result.value, { status: 200 });
 }
 
-export const GET = withAuth<Params>(async (request, ctx, { user }) =>
+export const GET = withAccess<Params>({ module: "patients", write: "patients.write" }, async (request, ctx, { user }) =>
   handleGetPatientRequest(request, ctx, user),
 );
 
-export const PATCH = withAuth<Params>(async (request, ctx, { user }) =>
+export const PATCH = withAccess<Params>({ module: "patients", write: "patients.write" }, async (request, ctx, { user }) =>
   handlePatchPatientRequest(request, ctx, user),
 );

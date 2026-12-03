@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { runWithAuditContext } from "@/lib/audit-context";
 import { requireActiveUserFromRequest, type AuthUser } from "@/lib/auth";
+import { authorizeAccess, resolveEffectiveAccess, type AccessRequirement } from "@/lib/access/policy";
 
 export type EmptyRouteCtx = { params: Promise<Record<string, never>> };
 
@@ -42,6 +43,28 @@ export function withAdminAuth<Ctx = EmptyRouteCtx>(
         return NextResponse.json({ error: "forbidden" }, { status: 403 });
       }
 
+      return handler(request, context, { user });
+    },
+    options,
+  );
+}
+
+/**
+ * Gate a route by module (reads) and, for mutating methods, by the write permission.
+ * Denials return 403 JSON; the route handler only runs when access is granted.
+ */
+export function withAccess<Ctx = EmptyRouteCtx>(
+  requirement: AccessRequirement,
+  handler: AuthedHandler<Ctx>,
+  options: WithAuthOptions = {},
+): (request: Request, context: Ctx) => Promise<Response> {
+  return withAuth<Ctx>(
+    async (request, context, { user }) => {
+      const access = user.access ?? resolveEffectiveAccess(user.role, null, null);
+      const decision = authorizeAccess(access, requirement, request.method);
+      if (!decision.allowed) {
+        return NextResponse.json({ error: "forbidden" }, { status: 403 });
+      }
       return handler(request, context, { user });
     },
     options,

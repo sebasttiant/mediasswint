@@ -20,6 +20,12 @@ Run:
 
 Export the CDR first with:
   inkscape "<file>.CDR" --export-type=svg --export-filename=<file>.svg
+
+Then restore the outer ankle outline that the distance-box removal erases, and crop
+the tape overlays to their band (the guide positions them from the generated boxes):
+  python3 apps/web/scripts/repair-leg-figure-outlines.py --format-refs apps/web/public/format-refs
+  python3 apps/web/scripts/crop-mp-tape-overlays.py --format-refs apps/web/public/format-refs \
+    --out "apps/web/app/patients/[id]/measurements/new/_components/mp-bermuda-tape-boxes.ts"
 """
 
 from __future__ import annotations
@@ -352,7 +358,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--svg", required=True, type=Path)
     parser.add_argument("--pdf", required=True, type=Path)
-    parser.add_argument("--version", default="mp11")
+    parser.add_argument("--version", default="mp12")
     # The 12 inner distance boxes are removed by default (product decision: they do not go).
     parser.add_argument("--keep-distance-boxes", action="store_true")
     parser.add_argument("--out-dir", type=Path, default=Path("apps/web/public/format-refs"))

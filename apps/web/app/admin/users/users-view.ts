@@ -16,6 +16,9 @@ export type UsersRow = {
   role: SafeUser["role"];
   isActive: boolean;
   statusLabel: string;
+  /** Stored per-user access lists; null/undefined = inherit the role defaults. */
+  accessModules?: unknown;
+  accessPermissions?: unknown;
 };
 
 export type UsersListViewModel =
@@ -43,6 +46,8 @@ export function buildUsersListViewModel(users: SafeUser[]): UsersListViewModel {
       role: user.role,
       isActive: user.isActive,
       statusLabel: user.isActive ? "Activo" : "Inactivo",
+      accessModules: user.accessModules,
+      accessPermissions: user.accessPermissions,
     })),
   };
 }

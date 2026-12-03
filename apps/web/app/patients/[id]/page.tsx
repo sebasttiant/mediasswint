@@ -40,7 +40,7 @@ type PatientDetailRenderData = {
 };
 
 export type PatientDetailDataDecision =
-  | { action: "redirect"; location: "/login" }
+  | { action: "redirect"; location: "/login" | "/" }
   | { action: "notFound" }
   | { action: "throw" }
   | { action: "render"; data: PatientDetailRenderData };

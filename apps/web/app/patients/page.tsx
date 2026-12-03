@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ComponentType, ReactElement } from "react";
 
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
+import { hasModuleAccess } from "@/lib/access/policy";
 
 import {
   renderPatientsView,
@@ -38,6 +39,10 @@ export async function PatientsPage(
 
   if (!user) {
     redirect("/login");
+  }
+
+  if (!hasModuleAccess(user, "patients")) {
+    redirect("/");
   }
 
   const resolvedParams = (await searchParams) ?? {};

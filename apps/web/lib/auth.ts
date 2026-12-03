@@ -1,3 +1,4 @@
+import { resolveEffectiveAccess, type EffectiveAccess } from "@/lib/access/policy";
 import { hash as argon2Hash, verify as argon2Verify } from "@node-rs/argon2";
 
 import { getPrisma } from "@/lib/prisma";
@@ -29,6 +30,8 @@ export type AuthUser = {
   isActive: boolean;
   fullName: string | null;
   role: UserRole;
+  /** Effective modules and permissions, resolved from role + per-user overrides. */
+  access?: EffectiveAccess;
 };
 
 export type UsersRepository = {
@@ -41,14 +44,24 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-function toAuthUser(user: AuthUser | (Omit<AuthUser, "fullName" | "role"> & { fullName?: string | null; role?: unknown })): AuthUser {
+type StoredUser = Omit<AuthUser, "fullName" | "role" | "access"> & {
+  fullName?: string | null;
+  role?: unknown;
+  accessModules?: unknown;
+  accessPermissions?: unknown;
+};
+
+function toAuthUser(user: AuthUser | StoredUser): AuthUser {
+  const role = normalizeUserRole(user.role);
+  const stored = user as StoredUser;
   return {
     id: user.id,
     email: user.email,
     passwordHash: user.passwordHash,
     isActive: user.isActive,
     fullName: user.fullName ?? null,
-    role: normalizeUserRole(user.role),
+    role,
+    access: resolveEffectiveAccess(role, stored.accessModules ?? null, stored.accessPermissions ?? null),
   };
 }
 

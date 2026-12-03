@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { type AuthUser } from "@/lib/auth";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import { parseCreatePatientInput, parseListPatientsQuery } from "@/lib/patients-input";
 import { createPatient, listPatients } from "@/lib/patients";
 
@@ -71,10 +71,10 @@ export async function handleGetPatientsRequest(
   return NextResponse.json(result.value, { status: 200 });
 }
 
-export const POST = withAuth(async (request, _ctx, { user }) =>
+export const POST = withAccess({ module: "patients", write: "patients.write" }, async (request, _ctx, { user }) =>
   handlePostPatientRequest(request, user),
 );
 
-export const GET = withAuth(async (request, _ctx, { user }) =>
+export const GET = withAccess({ module: "patients", write: "patients.write" }, async (request, _ctx, { user }) =>
   handleGetPatientsRequest(request, user),
 );

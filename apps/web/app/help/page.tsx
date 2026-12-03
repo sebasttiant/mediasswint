@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { effectiveAccessOf } from "@/lib/access/policy";
 import { redirect } from "next/navigation";
 
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
@@ -26,6 +27,7 @@ export default async function HelpPage() {
       title="Guía de uso"
       description="Cómo operar el sistema con claridad: paciente, medición, operación y caja."
       role={user.role}
+      modules={effectiveAccessOf(user).modules}
       userLabel={user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido"}
     >
       <HelpGuideView />

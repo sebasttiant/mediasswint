@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
+import { effectiveAccessOf } from "@/lib/access/policy";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
+import { hasModuleAccess } from "@/lib/access/policy";
 import { fetchOperationalPendingQueue, type OperationalQueueItem } from "@/lib/operations";
 import { formatClinicDate } from "@/lib/datetime";
 
@@ -82,6 +84,10 @@ export default async function OperationsQueuePage() {
     redirect("/login");
   }
 
+  if (!hasModuleAccess(user, "operations")) {
+    redirect("/");
+  }
+
   const queue = await fetchOperationalPendingQueue();
 
   return (
@@ -91,6 +97,7 @@ export default async function OperationsQueuePage() {
       kicker="MEDIASSWINT · Operación"
       title="Cola de operaciones pendientes"
       role={user.role}
+      modules={effectiveAccessOf(user).modules}
       userLabel={user.fullName ?? undefined}
     >
       <div className="max-w-7xl mx-auto space-y-6">

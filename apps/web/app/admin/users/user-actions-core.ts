@@ -1,5 +1,10 @@
 import type { UserRole } from "@/lib/auth-edge";
-import type { SafeUser } from "@/lib/users";
+import {
+  ALL_PERMISSIONS,
+  TOGGLEABLE_MODULES,
+  parseAccessOverride,
+} from "@/lib/access/policy";
+import type { SafeUser, UpdateAccessResult, UserAccessUpdate } from "@/lib/users";
 import {
   parseUpdateUserFullNameInput,
   parseUpdateUserPasswordInput,
@@ -21,6 +26,12 @@ export type ActionActor = { id: string; role: UserRole } | null;
 export type MutationResult =
   | { ok: true; value: SafeUser }
   | { ok: false; error: "CONFLICT" | "NOT_FOUND" | "UNKNOWN" };
+
+export type UpdateAccessFn = (
+  id: string,
+  input: UserAccessUpdate,
+  actorUserId: string,
+) => Promise<UpdateAccessResult>;
 
 export type UpdateRoleFn = (
   id: string,
@@ -50,7 +61,10 @@ function isUserRole(value: string): value is UserRole {
   return value === "ADMIN" || value === "STAFF";
 }
 
-function mapMutationError(error: "CONFLICT" | "NOT_FOUND" | "UNKNOWN"): string {
+function mapMutationError(error: "CONFLICT" | "NOT_FOUND" | "UNKNOWN" | "NOT_EDITABLE"): string {
+  if (error === "NOT_EDITABLE") {
+    return "Los administradores tienen acceso completo y no se pueden restringir.";
+  }
   if (error === "CONFLICT") {
     return "No podés dejar al sistema sin un administrador activo.";
   }
@@ -170,4 +184,64 @@ export async function authorizeAndUpdatePassword(
   }
 
   return { status: "success", message: "Contraseña actualizada." };
+}
+
+/**
+ * Security boundary for the per-user access Server Action. Authorizes the actor
+ * first, then validates the posted lists against the catalog. `mode=inherit` stores
+ * NULL (follow the profile); `mode=custom` stores exactly the checked modules and
+ * permissions.
+ */
+export async function authorizeAndUpdateAccess(
+  formData: FormData,
+  deps: { readUser: () => Promise<ActionActor>; updateAccessFn: UpdateAccessFn },
+): Promise<UserActionState> {
+  const actor = await deps.readUser();
+  if (!resolveAdminAccess(actor).allowed || !actor) {
+    return { status: "error", message: "No tenés permisos para esta acción." };
+  }
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  if (!userId) {
+    return { status: "error", message: "Datos inválidos." };
+  }
+
+  const mode = String(formData.get("mode") ?? "").trim();
+  if (mode !== "inherit" && mode !== "custom") {
+    return { status: "error", message: "Datos inválidos." };
+  }
+
+  let input: UserAccessUpdate;
+  if (mode === "inherit") {
+    input = { modules: null, permissions: null };
+  } else {
+    // Posted ids come from our own checkboxes: an unknown id means a tampered form, so reject it
+    // instead of silently dropping it (parseAccessOverride drops silently, which suits stored data).
+    const postedModules = formData.getAll("module").map((value) => String(value));
+    const postedPermissions = formData.getAll("permission").map((value) => String(value));
+    const knownModules = postedModules.every((id) => (TOGGLEABLE_MODULES as readonly string[]).includes(id));
+    const knownPermissions = postedPermissions.every((id) => (ALL_PERMISSIONS as readonly string[]).includes(id));
+    if (!knownModules || !knownPermissions) {
+      return { status: "error", message: "Datos inválidos." };
+    }
+    const modules = parseAccessOverride(postedModules, TOGGLEABLE_MODULES);
+    const permissions = parseAccessOverride(postedPermissions, ALL_PERMISSIONS);
+    if (!modules.ok || !permissions.ok) {
+      return { status: "error", message: "Datos inválidos." };
+    }
+    input = {
+      modules: modules.value as string[],
+      permissions: permissions.value as string[],
+    };
+  }
+
+  const result = await deps.updateAccessFn(userId, input, actor.id);
+  if (!result.ok) {
+    return { status: "error", message: mapMutationError(result.error) };
+  }
+
+  return {
+    status: "success",
+    message: mode === "inherit" ? "Acceso restablecido al perfil." : "Acceso actualizado.",
+  };
 }

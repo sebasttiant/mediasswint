@@ -4,8 +4,8 @@ import type { UserRole } from "@prisma/client";
 import { withAdminAuth } from "@/lib/with-auth";
 import type { AuthUser } from "@/lib/auth";
 import { parseUpdateUserPatchInput } from "@/lib/users-input";
-import { updateUserRole, setUserActive } from "@/lib/users";
-import type { SafeUser, UsersRepository } from "@/lib/users";
+import { updateUserRole, setUserActive, updateUserAccess } from "@/lib/users";
+import type { SafeUser, UpdateAccessResult, UsersRepository } from "@/lib/users";
 import { getPrisma } from "@/lib/prisma";
 
 type Params = {
@@ -20,6 +20,11 @@ export type UserRouteDeps = {
   getById(id: string): Promise<{ ok: true; value: SafeUser } | { ok: false; error: string }>;
   updateRole(id: string, role: UserRole, actorUserId: string): ReturnType<typeof updateUserRole>;
   setActive(id: string, isActive: boolean, actorUserId: string): ReturnType<typeof setUserActive>;
+  updateAccess?(
+    id: string,
+    access: { modules: string[] | null; permissions: string[] | null },
+    actorUserId: string,
+  ): Promise<UpdateAccessResult>;
 };
 
 // ---------------------------------------------------------------------------
@@ -42,6 +47,7 @@ const defaultDeps: UserRouteDeps = {
   },
   updateRole: updateUserRole,
   setActive: setUserActive,
+  updateAccess: (id, access, actorUserId) => updateUserAccess(id, access, actorUserId),
 };
 
 // ---------------------------------------------------------------------------
@@ -108,6 +114,11 @@ export async function handlePatchUserRequest(
     return mapServiceResult(result);
   }
 
+  if (patch.access !== undefined && deps.updateAccess) {
+    const result = await deps.updateAccess(id, patch.access, user.id);
+    return mapServiceResult(result);
+  }
+
   // Should not reach here — parseUpdateUserPatchInput guarantees at least one field
   return NextResponse.json(
     { errors: [{ field: "body", message: "must include at least one of: role, isActive" }] },
@@ -124,6 +135,12 @@ function mapServiceResult(
     }
     if (result.error === "CONFLICT") {
       return NextResponse.json({ error: "Self-lockout: cannot remove last admin" }, { status: 409 });
+    }
+    if (result.error === "NOT_EDITABLE") {
+      return NextResponse.json(
+        { error: "Administrators always have full access and cannot be restricted" },
+        { status: 409 },
+      );
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

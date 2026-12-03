@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import type { UserRole } from "@/lib/auth-edge";
 
@@ -20,6 +20,8 @@ type AppShellProps = {
   userLabel?: string;
   actions?: ReactNode;
   role?: UserRole;
+  /** Modules the signed-in user may open; omitted = profile defaults (see lib/access/policy.ts). */
+  modules?: readonly string[];
 };
 
 export function AppShell({
@@ -28,18 +30,31 @@ export function AppShell({
   description,
   kicker,
   role,
+  modules,
   title,
   userLabel,
 }: AppShellProps) {
   const { inputRef, open, setOpen } = useCommandPalette();
   const { items: recentItems } = useRecentItems();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 
   return (
     <div className="flex min-h-dvh bg-transparent">
-      <Sidebar role={role} recentItems={recentItems} onCommandPaletteOpen={() => setOpen(true)} />
+      <Sidebar
+        role={role}
+        modules={modules}
+        recentItems={recentItems}
+        onCommandPaletteOpen={() => {
+          setMobileNavOpen(false);
+          setOpen(true);
+        }}
+        mobileOpen={mobileNavOpen}
+        onMobileClose={closeMobileNav}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar userLabel={userLabel} />
+        <Topbar userLabel={userLabel} onMenuClick={() => setMobileNavOpen(true)} />
 
         <main className="flex-1">
           <div className="mx-auto w-full max-w-[96rem] animate-[fade-rise_420ms_ease-out_both] space-y-8 px-4 py-6 sm:px-6 md:px-8 lg:px-10 xl:px-12">

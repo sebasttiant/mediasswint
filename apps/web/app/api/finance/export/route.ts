@@ -10,7 +10,7 @@ import {
 } from "@/lib/finance";
 import { buildCashboxReportModel } from "@/lib/finance-report";
 import { cashboxReportToXlsx } from "@/lib/finance-xlsx";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 
 // ExcelJS/PDFKit need the Node runtime (Buffer / streams); they cannot run on the edge.
 export const runtime = "nodejs";
@@ -120,4 +120,7 @@ async function renderPdf(model: Parameters<typeof cashboxReportToXlsx>[0]) {
   return cashboxReportToPdf(model);
 }
 
-export const GET = withAuth(async (request) => handleCashboxExportRequest(request));
+export const GET = withAccess(
+  { module: "finance", always: "finance.export" },
+  async (request) => handleCashboxExportRequest(request),
+);

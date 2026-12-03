@@ -1,4 +1,4 @@
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 
 import { handleDuplicateMeasurementRequest, type MeasurementSessionDeps } from "../route";
 
@@ -8,6 +8,6 @@ type Params = {
 
 export type DuplicateMeasurementSessionDeps = MeasurementSessionDeps;
 
-export const POST = withAuth<Params>(async (request, ctx, { user }) =>
+export const POST = withAccess<Params>({ module: "patients", write: "measurements.write" }, async (request, ctx, { user }) =>
   handleDuplicateMeasurementRequest(request, ctx, user),
 );
