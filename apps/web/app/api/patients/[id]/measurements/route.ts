@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { resolveCanonicalGarmentIdentity } from "@/lib/garment-template-identity";
 
 import { type AuthUser } from "@/lib/auth";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import { resolveTemplateCode } from "@/lib/garment-template-resolver";
 import {
   parseCreateMeasurementInput,
@@ -179,10 +179,10 @@ export async function handleListMeasurementsRequest(
   return NextResponse.json({ items: result.value }, { status: 200 });
 }
 
-export const POST = withAuth<Params>(async (request, ctx, { user }) =>
+export const POST = withAccess<Params>({ module: "patients", write: "measurements.write" }, async (request, ctx, { user }) =>
   handlePostMeasurementRequest(request, ctx, user),
 );
 
-export const GET = withAuth<Params>(async (request, ctx, { user }) =>
+export const GET = withAccess<Params>({ module: "patients", write: "measurements.write" }, async (request, ctx, { user }) =>
   handleListMeasurementsRequest(request, ctx, user),
 );

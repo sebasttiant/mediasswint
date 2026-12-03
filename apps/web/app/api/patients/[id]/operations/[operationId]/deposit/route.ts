@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import { type AuthUser } from "@/lib/auth";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import {
   addDeposit,
   type AddDepositPaymentInput,
@@ -147,6 +147,6 @@ export async function handleAddDepositRequest(
   return NextResponse.json(result.value);
 }
 
-export const POST = withAuth<Params>(async (request, ctx, { user }) =>
+export const POST = withAccess<Params>({ module: "operations", write: "operations.write" }, async (request, ctx, { user }) =>
   handleAddDepositRequest(request, ctx, user),
 );

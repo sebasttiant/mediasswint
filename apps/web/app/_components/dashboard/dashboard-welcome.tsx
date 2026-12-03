@@ -7,6 +7,8 @@ import { Button } from "../ui/button";
 
 type DashboardWelcomeProps = {
   userName: string | null;
+  /** Modules the user may open; only their quick links are rendered. */
+  modules: readonly string[];
 };
 
 function todayLabel(): string {
@@ -21,7 +23,7 @@ function subscribeNever(): () => void {
   return () => undefined;
 }
 
-export function DashboardWelcome({ userName }: DashboardWelcomeProps) {
+export function DashboardWelcome({ userName, modules }: DashboardWelcomeProps) {
   const greetingName = userName?.trim() || "equipo";
   // Client-only date avoids SSR locale mismatch / hydration noise.
   const dateLabel = useSyncExternalStore(subscribeNever, todayLabel, () => "");
@@ -54,14 +56,18 @@ export function DashboardWelcome({ userName }: DashboardWelcomeProps) {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Button href="/patients" variant="primary" size="lg">
-            Ir a pacientes
-            <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
-          </Button>
-          <Button href="/operations" variant="secondary" size="lg" className="border-white/15 bg-white/10 text-white hover:bg-white/15">
-            <ClipboardList size={18} strokeWidth={1.75} aria-hidden="true" />
-            Operaciones
-          </Button>
+          {modules.includes("patients") && (
+            <Button href="/patients" variant="primary" size="lg">
+              Ir a pacientes
+              <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+            </Button>
+          )}
+          {modules.includes("operations") && (
+            <Button href="/operations" variant="secondary" size="lg" className="border-white/15 bg-white/10 text-white hover:bg-white/15">
+              <ClipboardList size={18} strokeWidth={1.75} aria-hidden="true" />
+              Operaciones
+            </Button>
+          )}
           <Button href="/help" variant="secondary" size="lg" className="border-white/15 bg-white/10 text-white hover:bg-white/15">
             <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
             Manual

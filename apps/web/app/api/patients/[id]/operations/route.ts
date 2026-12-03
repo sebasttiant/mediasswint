@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import { type AuthUser } from "@/lib/auth";
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import {
   createOperation,
   listOperations,
@@ -144,10 +144,10 @@ export async function handleCreateOperationRequest(
   return NextResponse.json(result.value, { status: 201 });
 }
 
-export const GET = withAuth<Params>(async (request, ctx, { user }) =>
+export const GET = withAccess<Params>({ module: "operations", write: "operations.write" }, async (request, ctx, { user }) =>
   handleListOperationsRequest(request, ctx, user),
 );
 
-export const POST = withAuth<Params>(async (request, ctx, { user }) =>
+export const POST = withAccess<Params>({ module: "operations", write: "operations.write" }, async (request, ctx, { user }) =>
   handleCreateOperationRequest(request, ctx, user),
 );

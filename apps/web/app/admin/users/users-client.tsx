@@ -11,6 +11,8 @@ import { DataTable, type DataTableColumn } from "../../_components/dashboard/dat
 
 import { CreateUserModal } from "./new/create-user-modal";
 import { EditUserModal } from "./edit-user-modal";
+import { hasCustomAccess } from "@/lib/access/policy";
+
 import {
   roleBadgeVariant,
   statusBadgeVariant,
@@ -52,9 +54,12 @@ export function UsersClient({ viewModel, total, query, currentUserId }: UsersCli
       key: "role",
       header: "Rol",
       render: (row) => (
-        <Badge variant={roleBadgeVariant(row.role)}>
-          {row.role === "ADMIN" ? "Administrador total" : "Staff operativo"}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={roleBadgeVariant(row.role)}>
+            {row.role === "ADMIN" ? "Administrador total" : "Staff operativo"}
+          </Badge>
+          {hasCustomAccess(row) ? <Badge variant="info">Acceso personalizado</Badge> : null}
+        </div>
       ),
     },
     {

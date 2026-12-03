@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { effectiveAccessOf } from "@/lib/access/policy";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { KpiCard } from "./_components/dashboard/kpi-card";
@@ -198,6 +199,16 @@ export default async function DashboardPage() {
   }
 
   const data = await fetchDashboardData();
+  // Sections follow the user's granted modules (lib/access/policy.ts). The data is
+  // fetched on the server and never serialized to the client, but a module the user
+  // lacks must not appear on the dashboard either.
+  const modules = effectiveAccessOf(user).modules;
+  const canPatients = modules.includes("patients");
+  const canOperations = modules.includes("operations");
+  const canFinance = modules.includes("finance");
+  const pendingItems = data.pendingWork.items.filter((item) =>
+    item.kind === "MEASUREMENT" ? canPatients : canOperations,
+  );
   return (
     <AppShell
       currentPath="/"
@@ -205,153 +216,180 @@ export default async function DashboardPage() {
       kicker="MEDIASSWINT · Gestión Interna"
       title="Panel de gestión"
       role={user.role}
+      modules={modules}
       userLabel={user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido"}
     >
       <div className="space-y-6">
-        <DashboardWelcome userName={user.fullName} />
+        <DashboardWelcome userName={user.fullName} modules={modules} />
 
-        <section aria-label="Indicadores clave" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            icon="users"
-            iconClassName="bg-stone-100 text-stone-700"
-            label="Pacientes totales"
-            value={data.totalPatients}
-          />
-          <KpiCard
-            icon="calendar"
-            iconClassName="bg-brand/10 text-brand"
-            label="Creados hoy"
-            value={data.patientsCreatedTodayCount}
-          />
-          <KpiCard
-            icon="activity"
-            iconClassName="bg-stone-100 text-stone-700"
-            label="Finalizadas hoy"
-            value={data.completedMeasurementsTodayCount}
-          />
-          <KpiCard
-            icon="briefcase"
-            iconClassName="bg-stone-100 text-stone-700"
-            label="Operaciones activas"
-            value={data.activeOperationsCount}
-          />
-        </section>
-
-        <section aria-label="Trabajo del día" className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader
-              title="Trabajo de hoy"
-              action={
-                <Button href="/operations" variant="link" size="sm">
-                  Ver cola operativa →
-                </Button>
-              }
-            />
-            <CardBody className="space-y-6">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <PendingTile
-                  label="Saldos por cobrar"
-                  value={data.pendingWork.paymentFollowUpsCount}
-                  tone="brand"
-                  href="/operations"
+        {(canPatients || canOperations) && (
+          <section aria-label="Indicadores clave" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            {canPatients && (
+              <>
+                <KpiCard
+                  icon="users"
+                  iconClassName="bg-stone-100 text-stone-700"
+                  label="Pacientes totales"
+                  value={data.totalPatients}
                 />
-                <PendingTile
-                  label="Producción / entrega"
-                  value={data.pendingWork.productionFollowUpsCount}
-                  tone="ink"
-                  href="/operations"
+                <KpiCard
+                  icon="calendar"
+                  iconClassName="bg-brand/10 text-brand"
+                  label="Creados hoy"
+                  value={data.patientsCreatedTodayCount}
                 />
-                <PendingTile
-                  label="Mediciones a continuar"
-                  value={data.pendingWork.draftMeasurementsCount}
-                  tone="ink"
-                  href="/patients"
+                <KpiCard
+                  icon="activity"
+                  iconClassName="bg-stone-100 text-stone-700"
+                  label="Finalizadas hoy"
+                  value={data.completedMeasurementsTodayCount}
                 />
-              </div>
-
-              <PendingTimeline items={data.pendingWork.items} />
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Caja del día" />
-            <CardBody className="space-y-4">
-              <div className="rounded-2xl bg-stone-50 px-5 py-4 ring-1 ring-stone-200/70">
-                <p className="text-[13px] font-semibold text-stone-500">Total abonado</p>
-                <p className="mt-1.5 font-display text-3xl font-bold tabular-nums text-stone-900">
-                  {formatCurrency(data.totalDeposits)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-brand/20 bg-brand/5 px-5 py-4">
-                <p className="text-[13px] font-semibold text-stone-600">Saldo pendiente</p>
-                <p className="mt-1.5 font-display text-3xl font-bold tabular-nums text-brand">
-                  {formatCurrency(data.totalPendingBalance)}
-                </p>
-              </div>
-              <Button href="/finance" variant="secondary" className="min-h-11 w-full">
-                Abrir caja
-              </Button>
-            </CardBody>
-          </Card>
-        </section>
-
-        <section aria-label="Actividad reciente" className="grid gap-6 xl:grid-cols-2">
-          <Card>
-            <CardHeader
-              title="Mediciones recientes"
-              action={
-                <Button href="/patients" variant="link" size="sm">
-                  Buscar paciente →
-                </Button>
-              }
-            />
-            <CardBody>
-              <DataTable
-                columns={MEASUREMENT_COLUMNS}
-                rows={data.latestMeasurements}
-                getKey={(row) => row.id}
-                emptyMessage="Todavía no hay mediciones registradas."
+              </>
+            )}
+            {canOperations && (
+              <KpiCard
+                icon="briefcase"
+                iconClassName="bg-stone-100 text-stone-700"
+                label="Operaciones activas"
+                value={data.activeOperationsCount}
               />
-            </CardBody>
-          </Card>
+            )}
+          </section>
+        )}
 
-          <Card>
-            <CardHeader
-              title="Últimos pacientes"
-              action={
-                <Button href="/patients" variant="link" size="sm">
-                  Ver todos →
-                </Button>
-              }
-            />
-            <CardBody>
-              <DataTable
-                columns={PATIENT_COLUMNS}
-                rows={data.latestPatients}
-                getKey={(row) => row.id}
-                emptyMessage="Todavía no hay pacientes registrados."
+        {(canPatients || canOperations) && (
+          <section aria-label="Trabajo del día" className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHeader
+                title="Trabajo de hoy"
+                action={
+                  canOperations ? (
+                    <Button href="/operations" variant="link" size="sm">
+                      Ver cola operativa →
+                    </Button>
+                  ) : undefined
+                }
               />
-            </CardBody>
-          </Card>
-        </section>
+              <CardBody className="space-y-6">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {canOperations && (
+                    <>
+                      <PendingTile
+                        label="Saldos por cobrar"
+                        value={data.pendingWork.paymentFollowUpsCount}
+                        tone="brand"
+                        href="/operations"
+                      />
+                      <PendingTile
+                        label="Producción / entrega"
+                        value={data.pendingWork.productionFollowUpsCount}
+                        tone="ink"
+                        href="/operations"
+                      />
+                    </>
+                  )}
+                  {canPatients && (
+                    <PendingTile
+                      label="Mediciones a continuar"
+                      value={data.pendingWork.draftMeasurementsCount}
+                      tone="ink"
+                      href="/patients"
+                    />
+                  )}
+                </div>
 
-        <section aria-label="Operaciones recientes">
-          <Card>
-            <CardHeader title="Operaciones recientes" />
-            <CardBody>
-              <DataTable
-                columns={OPERATION_COLUMNS}
-                rows={data.latestOperations}
-                getKey={(row) => row.id}
-                emptyMessage="Todavía no hay operaciones activas."
+                <PendingTimeline items={pendingItems} />
+              </CardBody>
+            </Card>
+
+            {canFinance && (
+              <Card>
+                <CardHeader title="Caja del día" />
+                <CardBody className="space-y-4">
+                  <div className="rounded-2xl bg-stone-50 px-5 py-4 ring-1 ring-stone-200/70">
+                    <p className="text-[13px] font-semibold text-stone-500">Total abonado</p>
+                    <p className="mt-1.5 font-display text-3xl font-bold tabular-nums text-stone-900">
+                      {formatCurrency(data.totalDeposits)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-brand/20 bg-brand/5 px-5 py-4">
+                    <p className="text-[13px] font-semibold text-stone-600">Saldo pendiente</p>
+                    <p className="mt-1.5 font-display text-3xl font-bold tabular-nums text-brand">
+                      {formatCurrency(data.totalPendingBalance)}
+                    </p>
+                  </div>
+                  <Button href="/finance" variant="secondary" className="min-h-11 w-full">
+                    Abrir caja
+                  </Button>
+                </CardBody>
+              </Card>
+            )}
+          </section>
+        )}
+
+        {canPatients && (
+          <section aria-label="Actividad reciente" className="grid gap-6 xl:grid-cols-2">
+            <Card>
+              <CardHeader
+                title="Mediciones recientes"
+                action={
+                  <Button href="/patients" variant="link" size="sm">
+                    Buscar paciente →
+                  </Button>
+                }
               />
-            </CardBody>
-          </Card>
-        </section>
+              <CardBody>
+                <DataTable
+                  columns={MEASUREMENT_COLUMNS}
+                  rows={data.latestMeasurements}
+                  getKey={(row) => row.id}
+                  emptyMessage="Todavía no hay mediciones registradas."
+                />
+              </CardBody>
+            </Card>
 
-        <section aria-label="Guía de medición">
-          <MeasurementGuideExample />
-        </section>
+            <Card>
+              <CardHeader
+                title="Últimos pacientes"
+                action={
+                  <Button href="/patients" variant="link" size="sm">
+                    Ver todos →
+                  </Button>
+                }
+              />
+              <CardBody>
+                <DataTable
+                  columns={PATIENT_COLUMNS}
+                  rows={data.latestPatients}
+                  getKey={(row) => row.id}
+                  emptyMessage="Todavía no hay pacientes registrados."
+                />
+              </CardBody>
+            </Card>
+          </section>
+        )}
+
+        {canOperations && (
+          <section aria-label="Operaciones recientes">
+            <Card>
+              <CardHeader title="Operaciones recientes" />
+              <CardBody>
+                <DataTable
+                  columns={OPERATION_COLUMNS}
+                  rows={data.latestOperations}
+                  getKey={(row) => row.id}
+                  emptyMessage="Todavía no hay operaciones activas."
+                />
+              </CardBody>
+            </Card>
+          </section>
+        )}
+
+        {canPatients && (
+          <section aria-label="Guía de medición">
+            <MeasurementGuideExample />
+          </section>
+        )}
       </div>
     </AppShell>
   );

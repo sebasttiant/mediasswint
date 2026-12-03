@@ -52,7 +52,7 @@ export default function UxPreviewPage() {
         />
 
         {/* Dashboard example only — real demographics/garment/measure live under /patients */}
-        <DashboardWelcome userName="María" />
+        <DashboardWelcome userName="María" modules={["patients", "operations", "finance"]} />
 
         <QuickActions />
 

@@ -125,6 +125,10 @@ describe("authenticateUser", () => {
       isActive: true,
       fullName: null,
       role: "STAFF",
+      access: {
+        modules: ["dashboard", "help", "patients", "operations", "finance"],
+        permissions: ["patients.write", "measurements.write", "operations.write", "finance.write", "finance.export"],
+      },
     });
   });
 

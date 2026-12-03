@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
-import { setUserActive, updateUserFullName, updateUserPassword, updateUserRole } from "@/lib/users";
+import { setUserActive, updateUserAccess, updateUserFullName, updateUserPassword, updateUserRole } from "@/lib/users";
 
 import {
   authorizeAndSetActive,
+  authorizeAndUpdateAccess,
   authorizeAndUpdateFullName,
   authorizeAndUpdatePassword,
   authorizeAndUpdateRole,
@@ -74,6 +75,20 @@ export async function updateUserPasswordAction(
   const state = await authorizeAndUpdatePassword(formData, {
     readUser: readActiveUser,
     updatePasswordFn: (id, input) => updateUserPassword(id, input),
+  });
+  if (state.status === "success") {
+    revalidatePath("/admin/users");
+  }
+  return state;
+}
+
+export async function updateUserAccessAction(
+  _prevState: UserActionState,
+  formData: FormData,
+): Promise<UserActionState> {
+  const state = await authorizeAndUpdateAccess(formData, {
+    readUser: readActiveUser,
+    updateAccessFn: (id, input, actorUserId) => updateUserAccess(id, input, actorUserId),
   });
   if (state.status === "success") {
     revalidatePath("/admin/users");

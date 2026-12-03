@@ -1,4 +1,5 @@
 import type { UserRole } from "@/lib/auth-edge";
+import { ALL_PERMISSIONS, TOGGLEABLE_MODULES } from "@/lib/access/policy";
 
 // ---------------------------------------------------------------------------
 // Shared validation primitives (mirroring patients-input.ts)
@@ -40,6 +41,8 @@ export type CreateUserInput = {
 export type UpdateUserPatchInput = {
   role?: UserRole;
   isActive?: boolean;
+  /** Both lists are sent together; null in either means "inherit the role defaults". */
+  access?: { modules: string[] | null; permissions: string[] | null };
 };
 
 export type UpdateUserFullNameInput = {
@@ -64,7 +67,21 @@ export const MIN_PASSWORD_LENGTH = 8;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
-const ALLOWED_PATCH_FIELDS: ReadonlySet<string> = new Set(["role", "isActive"]);
+const ALLOWED_PATCH_FIELDS: ReadonlySet<string> = new Set([
+  "role",
+  "isActive",
+  "accessModules",
+  "accessPermissions",
+]);
+
+/** Validates one access list: null (inherit) or a list of known ids. Unknown ids are rejected. */
+function parseAccessList(raw: unknown, allowed: readonly string[]): string[] | null | "invalid" {
+  if (raw === null) return null;
+  if (!Array.isArray(raw) || raw.some((entry) => typeof entry !== "string" || !allowed.includes(entry))) {
+    return "invalid";
+  }
+  return [...new Set(raw as string[])];
+}
 
 // Simple email regex — RFC-loosely-compliant, matching existing project style
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -204,15 +221,36 @@ export function parseUpdateUserPatchInput(body: unknown): ValidationResult<Updat
     }
   }
 
+  // access: both lists travel together, each null (inherit) or a list of known ids
+  const hasModules = "accessModules" in source;
+  const hasPermissions = "accessPermissions" in source;
+  if (hasModules || hasPermissions) {
+    if (!hasModules || !hasPermissions) {
+      errors.push({ field: "access", message: "accessModules and accessPermissions must be sent together" });
+    } else {
+      const modules = parseAccessList(source.accessModules, TOGGLEABLE_MODULES);
+      const permissions = parseAccessList(source.accessPermissions, ALL_PERMISSIONS);
+      if (modules === "invalid") {
+        errors.push({ field: "accessModules", message: "must be null or a list of known modules" });
+      }
+      if (permissions === "invalid") {
+        errors.push({ field: "accessPermissions", message: "must be null or a list of known permissions" });
+      }
+      if (modules !== "invalid" && permissions !== "invalid") {
+        result.access = { modules, permissions };
+      }
+    }
+  }
+
   if (errors.length > 0) {
     return { ok: false, errors };
   }
 
   // At least one field must be provided
-  if (!("role" in result) && !("isActive" in result)) {
+  if (!("role" in result) && !("isActive" in result) && !("access" in result)) {
     return {
       ok: false,
-      errors: [{ field: "body", message: "must include at least one of: role, isActive" }],
+      errors: [{ field: "body", message: "must include at least one of: role, isActive, accessModules+accessPermissions" }],
     };
   }
 

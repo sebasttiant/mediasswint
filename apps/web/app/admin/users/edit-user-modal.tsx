@@ -14,6 +14,7 @@ import {
 } from "./actions";
 import { INITIAL_USER_ACTION_STATE, type UserActionState } from "./user-actions-core";
 import { roleBadgeVariant, statusBadgeVariant, type UsersRow } from "./users-view";
+import { UserAccessForm } from "./user-access-form";
 
 function Feedback({ state }: { state: UserActionState }) {
   if (state.status === "idle" || !state.message) return null;
@@ -181,6 +182,11 @@ export function EditUserModal({
             </p>
             <Feedback state={roleState} />
           </form>
+
+          <div className="border-t border-slate-100" />
+
+          {/* Modules and permissions */}
+          <UserAccessForm user={user} displayName={displayName} />
 
           <div className="border-t border-slate-100" />
 

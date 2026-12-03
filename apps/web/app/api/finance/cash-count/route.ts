@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { withAuth } from "@/lib/with-auth";
+import { withAccess } from "@/lib/with-auth";
 import { upsertDailyCashCount, type UpsertCashCountInput } from "@/lib/finance";
 import type { ServiceResult } from "@/lib/operations";
 
@@ -58,4 +58,4 @@ export async function handleUpsertCashCountRequest(
   return NextResponse.json(result.value);
 }
 
-export const POST = withAuth(async (request) => handleUpsertCashCountRequest(request));
+export const POST = withAccess({ module: "finance", write: "finance.write" }, async (request) => handleUpsertCashCountRequest(request));
