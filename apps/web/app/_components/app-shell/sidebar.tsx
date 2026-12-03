@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, Menu, Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { LogOut, Search, X } from "lucide-react";
+import { useEffect } from "react";
 
 import type { UserRole } from "@/lib/auth-edge";
 
@@ -21,21 +21,45 @@ import type { RecentItem } from "./use-recent-items";
 type SidebarProps = {
   recentItems: RecentItem[];
   onCommandPaletteOpen: () => void;
+  /** Mobile drawer state lives in AppShell so the menu button can sit inside the topbar. */
+  mobileOpen: boolean;
+  onMobileClose: () => void;
   role?: UserRole;
+  modules?: readonly string[];
 };
 
-export function Sidebar({ onCommandPaletteOpen, recentItems, role }: SidebarProps) {
+export function Sidebar({
+  onCommandPaletteOpen,
+  recentItems,
+  role,
+  modules,
+  mobileOpen,
+  onMobileClose,
+}: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const activeItem = findAppShellActiveItem(pathname) ?? APP_SHELL_NAVIGATION[0]!;
-  const navGroups = buildAppShellNavGroups(role);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const navGroups = buildAppShellNavGroups(role, modules);
 
   // Close mobile drawer on navigation
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMobileOpen(false);
-  }, [pathname]);
+    onMobileClose();
+  }, [pathname, onMobileClose]);
+
+  // Drawer behaves like a modal: Escape closes it and the page behind does not scroll.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onMobileClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen, onMobileClose]);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -47,7 +71,7 @@ export function Sidebar({ onCommandPaletteOpen, recentItems, role }: SidebarProp
     <div className="flex h-full flex-col">
       {/* Brand */}
       <div className="border-b border-white/10 px-5 py-5">
-        <BrandLockup inverted variant="compact" />
+        <BrandLockup inverted variant="full" />
       </div>
 
       {/* Command palette trigger */}
@@ -133,15 +157,6 @@ export function Sidebar({ onCommandPaletteOpen, recentItems, role }: SidebarProp
         {content}
       </aside>
 
-      {/* Mobile hamburger */}
-      <button
-        onClick={() => setMobileOpen(true)}
-        aria-label="Abrir menú de navegación"
-        className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-card md:hidden"
-      >
-        <Menu size={18} />
-      </button>
-
       {/* Mobile drawer */}
       <AnimatePresence>
         {mobileOpen && (
@@ -152,11 +167,13 @@ export function Sidebar({ onCommandPaletteOpen, recentItems, role }: SidebarProp
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
+              onClick={onMobileClose}
             />
             <motion.aside
               key="drawer"
-              className="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-navy shadow-elevated md:hidden"
+              className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,88vw)] flex-col bg-navy shadow-elevated md:hidden"
+              role="dialog"
+              aria-modal="true"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -164,9 +181,9 @@ export function Sidebar({ onCommandPaletteOpen, recentItems, role }: SidebarProp
               aria-label="Navegación principal (móvil)"
             >
               <button
-                onClick={() => setMobileOpen(false)}
+                onClick={onMobileClose}
                 aria-label="Cerrar menú"
-                className="absolute right-3 top-3 z-10 rounded-lg p-2 text-white/60 hover:text-white"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white"
               >
                 <X size={18} />
               </button>

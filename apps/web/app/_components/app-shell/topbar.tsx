@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 
+import { ThemeToggle } from "../theme/theme-toggle";
 import { Breadcrumbs } from "./breadcrumbs";
 
 type TopbarProps = {
   userLabel?: string;
+  /** Opens the mobile navigation drawer (hidden from md up, where the sidebar is static). */
+  onMenuClick?: () => void;
 };
 
 function displayName(label?: string): string {
@@ -19,7 +22,7 @@ function initialOf(label?: string): string {
   return (displayName(label)[0] ?? "U").toUpperCase();
 }
 
-export function Topbar({ userLabel }: TopbarProps) {
+export function Topbar({ userLabel, onMenuClick }: TopbarProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -31,13 +34,21 @@ export function Topbar({ userLabel }: TopbarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/85 backdrop-blur-md">
-      {/* pl-16 on mobile reserves room for the fixed hamburger (Sidebar) so the
-          breadcrumb can never slide under it; md+ has the static sidebar instead. */}
-      <div className="mx-auto flex w-full max-w-[96rem] items-center justify-between gap-3 px-4 py-3 pl-16 sm:px-6 md:gap-4 md:px-8 lg:px-10 xl:px-12">
-        {/* Left: breadcrumbs */}
-        <div className="flex min-w-0 flex-1 items-center">
-          <Breadcrumbs />
+    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-[96rem] items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 md:gap-4 md:px-8 lg:px-10 xl:px-12">
+        {/* Left: menu button (mobile/tablet) + breadcrumbs. The button lives in the flow, never over content. */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Abrir menú de navegación"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 md:hidden"
+          >
+            <Menu size={18} aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <Breadcrumbs />
+          </div>
         </div>
 
         {/* Right: search + command palette + user */}
@@ -62,6 +73,8 @@ export function Topbar({ userLabel }: TopbarProps) {
               />
             </div>
           </form>
+
+          <ThemeToggle />
 
           <div className="flex items-center gap-3 pl-1">
             <div className="hidden text-right sm:block">

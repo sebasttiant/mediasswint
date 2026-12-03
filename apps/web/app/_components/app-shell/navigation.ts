@@ -145,7 +145,19 @@ export type AppShellNavGroup = {
  * the Administración group is appended only for ADMIN so STAFF never sees the
  * admin tools in navigation.
  */
-export function buildAppShellNavGroups(role?: UserRole): AppShellNavGroup[] {
+/** Which access module each management item belongs to (see lib/access/policy.ts). */
+const NAV_ITEM_MODULE: Partial<Record<AppShellNavKey, string>> = {
+  patients: "patients",
+  measurements: "patients",
+  operations: "operations",
+  finance: "finance",
+};
+
+export function buildAppShellNavGroups(role?: UserRole, modules?: readonly string[]): AppShellNavGroup[] {
+  const isGranted = (item: AppShellNavItem) => {
+    const moduleId = NAV_ITEM_MODULE[item.key];
+    return moduleId === undefined || modules === undefined || modules.includes(moduleId);
+  };
   const groups: AppShellNavGroup[] = [
     {
       label: "Principal",
@@ -153,11 +165,15 @@ export function buildAppShellNavGroups(role?: UserRole): AppShellNavGroup[] {
     },
     {
       label: "Gestión",
-      items: APP_SHELL_NAVIGATION.filter((item) =>
-        ["patients", "measurements", "operations", "finance"].includes(item.key),
+      items: APP_SHELL_NAVIGATION.filter(
+        (item) => ["patients", "measurements", "operations", "finance"].includes(item.key) && isGranted(item),
       ),
     },
   ];
+  // Drop a group that ended up empty so the sidebar never shows a bare heading.
+  for (let index = groups.length - 1; index >= 0; index -= 1) {
+    if (groups[index]!.items.length === 0) groups.splice(index, 1);
+  }
 
   if (role === "ADMIN") {
     groups.push({ label: "Administración", items: ADMIN_NAVIGATION });

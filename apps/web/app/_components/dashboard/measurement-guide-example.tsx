@@ -94,7 +94,7 @@ export function MeasurementGuideExample() {
           <img
             src={active.imageSrc}
             alt={active.imageAlt}
-            className="mx-auto h-auto w-full rounded-xl bg-white object-contain shadow-sm ring-1 ring-slate-200/70"
+            className="keep-light mx-auto h-auto w-full rounded-xl bg-white object-contain shadow-sm ring-1 ring-slate-200/70"
           />
         </figure>
       </div>

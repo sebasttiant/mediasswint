@@ -15,31 +15,25 @@ export function BrandLockup({
   /** full = taller lockup; compact = smaller same official logo */
   variant?: "full" | "compact";
 }) {
-  const heightClass = variant === "compact" ? "h-8 sm:h-9" : "h-9 sm:h-10";
+  const heightClass = variant === "compact" ? "h-10 sm:h-11" : "h-11 sm:h-12";
 
-  // The official logo is a full-colour artwork (dark frame, white plate, red type).
-  // It must never be recoloured: `brightness-0 invert` flattens it into a blank white box.
-  // On dark surfaces, the logo sits on its own white plate instead.
-  const image = (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/brand/medias-elasticas-logo.png"
-      alt="Medias elásticas Ofelia Villegas"
-      width={608}
-      height={164}
-      className={cn("w-auto max-w-full object-contain", heightClass)}
-    />
-  );
-
+  // The official logo is full-colour artwork (dark frame, white plate, red type) and is never
+  // recoloured. The "-clear" file is the same artwork with the white corners made transparent,
+  // so it sits cleanly on both light and dark surfaces without a white box around it.
   return (
     <div className={cn("min-w-0", className)}>
-      {inverted ? (
-        <span className="inline-flex max-w-full rounded-xl bg-white p-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.35)] ring-1 ring-white/20">
-          {image}
-        </span>
-      ) : (
-        image
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/medias-elasticas-logo-clear.png"
+        alt="Medias elásticas Ofelia Villegas"
+        width={608}
+        height={164}
+        className={cn(
+          "w-auto max-w-full object-contain",
+          heightClass,
+          inverted && "rounded-md ring-1 ring-white/15",
+        )}
+      />
       <span className="sr-only">{subtitle}</span>
     </div>
   );

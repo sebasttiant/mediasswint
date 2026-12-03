@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Lock, LineChart, ShieldCheck, User, Users } from "lucide-react";
 
 import { BrandLockup } from "../_components/brand/brand-mark";
+import { ThemeToggle } from "../_components/theme/theme-toggle";
 
 // NOTE: visual redesign only. Authentication behaviour is unchanged — same
 // request body ({ user, password }), same endpoint, same redirect and error
@@ -106,9 +107,12 @@ export default function LoginPage() {
 
         {/* Form panel */}
         <article className="flex flex-col justify-center px-8 py-10 sm:px-12 sm:py-12">
-          <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="h-px w-6 bg-brand" />
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">Acceso seguro</p>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="h-px w-6 bg-brand" />
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">Acceso seguro</p>
+            </div>
+            <ThemeToggle />
           </div>
           <h2 className="mt-3 text-[28px] font-black tracking-tight text-stone-900">Iniciar sesión</h2>
           <p className="mt-2 text-[15px] text-stone-500">Ingresa con tu usuario asignado para continuar.</p>
