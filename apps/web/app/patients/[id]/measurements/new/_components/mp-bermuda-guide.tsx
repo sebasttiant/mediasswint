@@ -17,6 +17,7 @@ import {
   MP_PAPER_VERSION,
   type MpPaperHit,
 } from "./mp-bermuda-paper-geometry";
+import { MP_TAPE_BOXES } from "./mp-bermuda-tape-boxes";
 
 export type MpGuideSide = "right" | "left" | "shared" | "legs";
 
@@ -193,18 +194,28 @@ function PaperTape({
   side: "right" | "left";
   tone: PaperTone;
 }) {
+  // Overlays are cropped to their band (see scripts/crop-mp-tape-overlays.py) and placed
+  // by percentage, so the browser never decodes a full-figure bitmap per measurement.
+  const box = MP_TAPE_BOXES[`${side}-${station}-${tone}`];
+  if (!box) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={paperTapeSrc(side, station, tone)}
       alt=""
       aria-hidden="true"
-      width={FIGURE.width}
-      height={FIGURE.height}
+      width={box.w}
+      height={box.h}
       data-mp-paper-station={station}
       data-mp-paper-side={side}
       data-mp-tape-tone={tone}
-      className="pointer-events-none absolute inset-0 z-[1] h-full w-full select-none object-contain"
+      className="pointer-events-none absolute z-[1] max-w-none select-none"
+      style={{
+        left: `${(box.x / FIGURE.width) * 100}%`,
+        top: `${(box.y / FIGURE.height) * 100}%`,
+        width: `${(box.w / FIGURE.width) * 100}%`,
+        height: `${(box.h / FIGURE.height) * 100}%`,
+      }}
       draggable={false}
     />
   );
@@ -254,7 +265,7 @@ export function MpBermudaGuide({
       data-mp-focus-side={focusSide ?? "legs"}
       data-mp-paper="true"
     >
-      <div className="relative mx-auto w-full max-w-3xl touch-manipulation overflow-visible">
+      <div className="keep-light relative mx-auto w-full max-w-3xl touch-manipulation overflow-visible">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={FIGURE.src}

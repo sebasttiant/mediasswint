@@ -10,17 +10,21 @@ import {
   MpBermudaGuide,
   resolveMpBermudaMarkers,
 } from "../app/patients/[id]/measurements/new/_components/mp-bermuda-guide";
+import { MP_PAPER_FIGURE } from "../app/patients/[id]/measurements/new/_components/mp-bermuda-paper-geometry";
+import { MP_TAPE_BOXES } from "../app/patients/[id]/measurements/new/_components/mp-bermuda-tape-boxes";
+import { readPng } from "./support/png";
 import { attributeValues, countAttributeValue, render } from "./support/render";
 
 const fields = buildMpBermudaTemplate().sections.flatMap((section) => section.fields);
 
 describe("MpBermudaGuide — paper capture", () => {
   it("pins the approved paper figure so its shape and format are not changed by accident", () => {
-    // Approved mp11 base (silhouette, arrows, brackets and labels from the printed format).
+    // Approved mp12 base (silhouette, arrows, brackets and labels from the printed format,
+    // outer ankle outline restored by scripts/repair-leg-figure-outlines.py).
     // If you intentionally regenerate it, review the result against the PDF, then update this hash.
     const file = join(process.cwd(), "public/format-refs/guide-mp-figure.png");
     const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
-    assert.equal(sha, "001aca347a57b2c6675006eadb05e8cea1836a3298511014443399e9eaaf9bb1");
+    assert.equal(sha, "d4e0eef6a0b79ccf10daebc5e4a719c26c2f42086ddbb38b785aadf7727340c4");
   });
 
   it("keeps fail-closed catalog marker resolution at 55 bilateral fields", () => {
@@ -41,7 +45,7 @@ describe("MpBermudaGuide — paper capture", () => {
     );
 
     assert.match(markup, /data-mp-paper="true"/);
-    assert.match(markup, /guide-mp-figure\.png\?v=mp11/);
+    assert.match(markup, /guide-mp-figure\.png\?v=mp12/);
     assert.equal(countAttributeValue(markup, "data-mp-marker-side", "right"), 13);
     assert.equal(countAttributeValue(markup, "data-mp-marker-side", "left"), 13);
     assert.match(markup, /data-mp-marker-id="right-knee-circumference"/);
@@ -121,5 +125,35 @@ describe("MpBermudaGuide — state attributes", () => {
     assert.match(knee, /data-filled="true"/);
     assert.match(knee, /aria-current="true"/);
     assert.match(knee, /data-mp-marker-state="active"/);
+  });
+});
+
+describe("MpBermudaGuide — cropped tape overlays", () => {
+  it("ships every overlay cropped to its recorded box, never at full figure size", () => {
+    const keys = Object.keys(MP_TAPE_BOXES);
+    assert.equal(keys.length, 48);
+    for (const key of keys) {
+      const box = MP_TAPE_BOXES[key]!;
+      const png = readPng(join(process.cwd(), `public/format-refs/mp-tape-${key}.png`));
+      assert.deepEqual([png.width, png.height], [box.w, box.h], key);
+      assert.ok(box.x + box.w <= MP_PAPER_FIGURE.width && box.y + box.h <= MP_PAPER_FIGURE.height, key);
+    }
+  });
+
+  it("places a filled overlay over its band by percentage of the figure", () => {
+    const markup = render(
+      createElement(MpBermudaGuide, {
+        focusSide: "legs",
+        fields,
+        valuesByKey: { mpRightHipCircumference: "98" },
+      }),
+    );
+    const tag = /<img[^>]*data-mp-paper-station="hip"[^>]*data-mp-paper-side="right"[^>]*>/.exec(markup)?.[0];
+    assert.ok(tag, "right hip overlay rendered");
+    const box = MP_TAPE_BOXES["right-hip-filled"]!;
+    assert.match(tag, new RegExp(`width="${box.w}"`));
+    assert.ok(tag.includes(`left:${(box.x / MP_PAPER_FIGURE.width) * 100}%`), tag);
+    assert.ok(tag.includes(`top:${(box.y / MP_PAPER_FIGURE.height) * 100}%`), tag);
+    assert.doesNotMatch(tag, /inset-0/);
   });
 });

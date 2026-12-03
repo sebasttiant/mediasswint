@@ -7,7 +7,7 @@ import { buildMrTemplate, MR_STATIONS, type MrStationId } from "@/lib/mr-templat
 /**
  * Paper-exact MR guide: one leg at a time (derecha | izquierda).
  * Base = intact original measure art (borders never rebuilt).
- * Pending stations: white hide patch over interior red.
+ * Pending stations: hide patch turns the band back into paper and redraws the outline.
  * Active: no patch — original paper red shows through.
  * Filled: mint patch over that station’s red.
  */
@@ -22,7 +22,7 @@ const FIGURE = {
 } as const;
 
 const BRAND_RED = "#b30303";
-const PAPER_TAPE_VERSION = "paper14";
+const PAPER_TAPE_VERSION = "paper15";
 
 /** Leg tap zones from measure.png red endpoints — mapping only, not drawn. */
 const PAPER_TAPES = {
@@ -58,7 +58,7 @@ const PAPER_TAPES = {
 
 type PaperStation = keyof typeof PAPER_TAPES;
 
-/** White patch: hides interior paper-red for pending stations (edge ticks stay). */
+/** Paper patch for pending stations: removes the band red and keeps the silhouette continuous. */
 const PAPER_TAPE_HIDE_SRC: Record<PaperStation, string> = {
   belowKnee: `/format-refs/mr-leg-right-tape-belowKnee-hide.png?v=${PAPER_TAPE_VERSION}`,
   calfMax: `/format-refs/mr-leg-right-tape-calfMax-hide.png?v=${PAPER_TAPE_VERSION}`,
@@ -228,7 +228,7 @@ function isDiagonalTap(
 
 /**
  * Overlay on intact paper base:
- * - hide: white out pending reds (edge ticks remain from base)
+ * - hide: pending bands back to paper, outline intact
  * - filled: mint cover for completed stations
  * Active station has no overlay — original paper red shows through.
  */
@@ -275,7 +275,7 @@ export function MrGuide({
 
   return (
     <div className="w-full overflow-visible" data-mr-guide="true" data-mr-side={side}>
-      <div className="relative mx-auto w-full max-w-lg touch-manipulation overflow-visible">
+      <div className="keep-light relative mx-auto w-full max-w-lg touch-manipulation overflow-visible">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={FIGURE.src}
