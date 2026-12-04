@@ -84,16 +84,16 @@ export function Sidebar({
   const content = (
     <div className="flex h-full flex-col">
       {/* Brand */}
-      <div className="border-b border-white/10 px-5 py-5">
+      <div className="border-b border-white/10 px-5 py-[clamp(0.5rem,2.2dvh,1.25rem)]">
         <BrandLockup inverted variant="full" />
       </div>
 
       {/* Command palette trigger */}
-      <div className="px-3 pt-4">
+      <div className="px-3 pt-[clamp(0.375rem,1.6dvh,1rem)]">
         <button
           onClick={onCommandPaletteOpen}
           aria-label="Abrir paleta de comandos (Ctrl+K)"
-          className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-white/70 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white"
+          className="flex min-h-[clamp(2.25rem,5dvh,2.75rem)] w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-white/70 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white"
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">
             <Search size={14} strokeWidth={1.75} className="shrink-0" />
@@ -106,13 +106,16 @@ export function Sidebar({
       </div>
 
       {/* Navigation */}
-      <nav aria-label="Módulos" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav
+        aria-label="Módulos"
+        className="flex-1 overflow-y-auto px-2 py-[clamp(0.25rem,1.6dvh,1rem)] [scrollbar-color:rgba(255,255,255,0.22)_transparent] [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]"
+      >
         {navGroups.map((group) => (
-          <div key={group.label} className="mb-6 last:mb-0">
-            <p className="px-3 pb-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+          <div key={group.label} className="mb-[clamp(0.5rem,2.2dvh,1.5rem)] last:mb-0">
+            <p className="px-3 pb-[clamp(0.25rem,0.9dvh,0.5rem)] text-xs font-bold uppercase tracking-[0.14em] text-white/60">
               {group.label}
             </p>
-            <div className="space-y-1">
+            <div className="space-y-[clamp(0.125rem,0.5dvh,0.25rem)]">
               {group.items.map((item) => {
                 const active = item.key === activeItem.key;
                 const Icon = item.icon;
@@ -123,14 +126,14 @@ export function Sidebar({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     aria-label={buildAppShellAriaLabel(item, active)}
-                    className={`flex min-h-[48px] items-center gap-3 rounded-2xl px-3 py-2.5 text-base transition-colors ${
+                    className={`flex min-h-[clamp(2.25rem,5.2dvh,3rem)] items-center gap-3 rounded-2xl px-3 py-0.5 text-base transition-colors ${
                       active
                         ? "bg-brand font-semibold text-white shadow-[0_10px_22px_rgba(179,3,3,0.3)]"
                         : "font-medium text-slate-200 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      className={`flex h-[clamp(1.625rem,4dvh,2.5rem)] w-[clamp(1.625rem,4dvh,2.5rem)] shrink-0 items-center justify-center rounded-xl ${
                         active ? "bg-white/20 text-white" : MODULE_TONE[item.key] ?? "bg-white/5 text-slate-300"
                       }`}
                     >
