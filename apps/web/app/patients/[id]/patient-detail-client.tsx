@@ -824,7 +824,7 @@ export default function PatientDetailClient({
                   : undefined;
 
               return (
-                <div key={op.id} className={styles.operationCard}>
+                <div key={op.id} className={styles.operationCard} data-status={op.status}>
                   {isEditing ? (
                     /* ── Edit mode ── */
                     <form onSubmit={submitEdit} className={styles.operationInlineForm}>

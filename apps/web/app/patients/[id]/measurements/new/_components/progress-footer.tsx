@@ -36,21 +36,21 @@ export function ProgressFooter({
     >
       <div className="flex flex-col gap-2 px-4 py-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-4">
         <div className="flex-1 space-y-1.5 sm:space-y-2">
-          <div className="flex items-center gap-3 text-xs font-medium text-slate-700 sm:text-sm">
+          <div className="flex items-center gap-3 text-sm font-semibold text-slate-800">
             <span className="flex-1">Progreso de la toma de medidas</span>
-            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+            <span className="shrink-0 rounded-full bg-navy/5 px-2.5 py-1 text-xs font-semibold tabular-nums text-navy ring-1 ring-navy/10">
               {filledCount}/{totalCount} zonas
             </span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 sm:h-2.5">
             <motion.div
-              className={`h-full rounded-full ${isComplete ? "bg-emerald-500" : "bg-sky-500"}`}
+              className={`h-full rounded-full ${isComplete ? "bg-emerald-500" : "bg-brand"}`}
               initial={false}
               animate={{ width: `${percentage}%` }}
               transition={{ duration: 0.35, ease: "easeOut" }}
             />
           </div>
-          <p className="text-[11px] leading-tight text-slate-500 sm:text-xs">
+          <p className="text-xs leading-snug text-slate-500">
             {completeBlockedReason
               ? completeBlockedReason
               : isComplete
@@ -64,7 +64,7 @@ export function ProgressFooter({
             type="button"
             disabled={saving}
             onClick={onSaveDraft}
-            className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 lg:w-auto"
+            className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 lg:w-auto"
           >
             <Save className="w-4 h-4" />
             <span className="hidden sm:inline">Guardar borrador</span>
@@ -75,7 +75,7 @@ export function ProgressFooter({
             title={completeBlockedReason ?? undefined}
             data-complete-blocked={completeBlockedReason !== null ? "true" : "false"}
             onClick={onComplete}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 lg:w-auto lg:flex-none ${
+            className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 lg:w-auto lg:flex-none ${
               isComplete ? "bg-emerald-600 hover:bg-emerald-700" : "bg-brand hover:bg-brand-strong"
             }`}
           >
