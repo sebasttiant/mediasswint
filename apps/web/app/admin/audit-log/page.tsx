@@ -5,7 +5,6 @@ import type { ReactElement } from "react";
 import { getSessionCookieName, requireActiveUserFromRequest, type UserRole } from "@/lib/auth";
 import { listAuditLog, type AuditLogPage as AuditLogPageData, type ListAuditFilters } from "@/lib/audit-log";
 
-import { LogoutButton } from "../../_components/logout-button";
 import { resolveAdminAccess } from "../admin-access";
 
 import {
@@ -95,7 +94,6 @@ export async function AuditLogPage(
     rows,
     formValues: query.formValues,
     pagination,
-    actions: <LogoutButton />,
   });
 }
 
