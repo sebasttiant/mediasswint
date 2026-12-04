@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+
+import { MeasurePatientPicker } from "./measure-patient-picker";
 
 /**
  * First-screen guide: complete how-to images (diagram + Nota), never cut off.
@@ -130,13 +130,7 @@ export function MeasurementGuideExample() {
           Acá no se mide. Primero paciente (datos demográficos) → tipo de prenda → recién ahí la
           toma con límites en cm.
         </p>
-        <Link
-          href="/patients"
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white shadow-[0_8px_18px_rgba(179,3,3,0.28)] transition-colors hover:bg-brand-strong sm:w-auto"
-        >
-          Ir a paciente y medir
-          <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-        </Link>
+        <MeasurePatientPicker />
       </div>
     </aside>
   );
