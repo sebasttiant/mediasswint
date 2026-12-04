@@ -47,7 +47,7 @@ describe("MP/Bermuda textual fallback", () => {
     assert.deepEqual({ ...itemFor("mpRightKneeCircumference") }, {
       key: "mpRightKneeCircumference", label: "Contorno Rodilla derecha", unit: "cm",
       minValue: 5, maxValue: 150, isRequired: true,
-      side: "right", station: "Rodilla", endpoints: null,
+      side: "right", station: "Rodilla", endpoints: null, fixedValue: null,
     });
     assert.equal(itemFor("mpLeftWaistToHipDistance")?.endpoints, "Cintura → Cadera");
     assert.equal(itemFor("mpLeftWaistToHipDistance")?.station, null);
@@ -64,7 +64,7 @@ describe("MP/Bermuda textual fallback", () => {
     assert.equal(degraded.length, 55);
     assert.deepEqual({ ...degraded.find((item) => item.key === "mpWeight") }, {
       key: "mpWeight", label: "Peso", unit: "kg", minValue: 1, maxValue: 250,
-      isRequired: false, side: null, station: null, endpoints: null,
+      isRequired: false, side: null, station: null, endpoints: null, fixedValue: null,
     });
 
     const input = openingTagFor(strip({ items: degraded }), "id", "mp-field-mpWeight") ?? "";
@@ -97,8 +97,10 @@ describe("MP/Bermuda textual fallback", () => {
     const text = textContent(markup);
 
     assert.equal(markup.includes("<svg"), false);
-    assert.equal(countAttributeValue(markup, "data-mp-field-state", "pending"), 55);
-    assert.equal(countAttributeValue(markup, "aria-required", "true"), 55);
+    // The two printed 10 cm distances are listed as fixed, never as typed inputs.
+    assert.equal(countAttributeValue(markup, "data-mp-field-state", "fixed"), 2);
+    assert.equal(countAttributeValue(markup, "data-mp-field-state", "pending"), 53);
+    assert.equal(countAttributeValue(markup, "aria-required", "true"), 53);
     assert.match(markup, /<label for="mp-field-mpRightKneeCircumference"/);
     assert.match(markup, /<input[^>]*id="mp-field-mpRightKneeCircumference"[^>]*required/);
     assert.match(text, /Contorno Rodilla derecha Pendiente Obligatoria Lado derecho · Rodilla/);

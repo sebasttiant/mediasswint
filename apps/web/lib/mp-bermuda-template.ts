@@ -196,6 +196,20 @@ function buildLegFields(
   return [...circumferences, ...distances];
 }
 
+/**
+ * Printed on the paper as an instruction, not measured: the operator never
+ * types these. They stay in the canonical catalog (frozen snapshots keep their
+ * shape) and are sent with every MP/Bermuda save.
+ */
+export const MP_BERMUDA_FIXED_DISTANCE_CM: Readonly<Record<string, number>> = {
+  mpRightGroinToBelowGroin10Distance: 10,
+  mpLeftGroinToBelowGroin10Distance: 10,
+};
+
+export function isMpBermudaFixedField(key: string): boolean {
+  return Object.hasOwn(MP_BERMUDA_FIXED_DISTANCE_CM, key);
+}
+
 export function buildMpBermudaTemplate(): MpBermudaTemplate {
   return {
     code: MP_BERMUDA_TEMPLATE_CODE,

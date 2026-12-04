@@ -8,7 +8,12 @@ import {
 import { MASCARA_TEMPLATE_CODE } from "@/lib/mascara-template";
 import { MENTONERA_TEMPLATE_CODE } from "@/lib/mentonera-template";
 import type { TemplateSnapshot, TemplateSnapshotField } from "@/lib/measurements";
-import { MP_BERMUDA_ENDPOINT_LABELS, MP_BERMUDA_TEMPLATE_CODE } from "@/lib/mp-bermuda-template";
+import {
+  isMpBermudaFixedField,
+  MP_BERMUDA_ENDPOINT_LABELS,
+  MP_BERMUDA_FIXED_DISTANCE_CM,
+  MP_BERMUDA_TEMPLATE_CODE,
+} from "@/lib/mp-bermuda-template";
 import { MR_ENDPOINT_LABELS, MR_TEMPLATE_CODE } from "@/lib/mr-template";
 
 export type MeasurementUiGroup = "legs" | "arms";
@@ -187,6 +192,8 @@ export type MpBermudaFieldStripItem = {
   station: string | null;
   /** Endpoints of an adjacent-distance or bracketed length, e.g. "Cintura → Cadera". */
   endpoints: string | null;
+  /** Printed fixed value (cm) the operator never types; null for measured fields. */
+  fixedValue: number | null;
 };
 
 // `hasOwn`, never `?? value`: an unrecognised id is not a label, and a plain index would also reach inherited members such as `toString`. An endpoint we cannot name degrades to null, exactly like an absent one.
@@ -296,8 +303,24 @@ export function buildMpBermudaFieldStripItems(snapshot: TemplateSnapshot): MpBer
       side: toMpBermudaSide(field.metadata.side),
       station: toEndpointLabel(field.metadata.stationId),
       endpoints: from && to ? `${from} → ${to}` : null,
+      fixedValue: isMpBermudaFixedField(field.key) ? MP_BERMUDA_FIXED_DISTANCE_CM[field.key] : null,
     };
   });
+}
+
+/**
+ * Adds the printed fixed MP/Bermuda values to a payload. Other templates are
+ * returned untouched, so their keys never leak into an MP save.
+ */
+export function withMpBermudaFixedValues(
+  snapshot: TemplateSnapshot,
+  valuesByKey: Record<string, string>,
+): Record<string, string> {
+  if (snapshot.code !== MP_BERMUDA_TEMPLATE_CODE) return valuesByKey;
+  const fixed = Object.fromEntries(
+    Object.entries(MP_BERMUDA_FIXED_DISTANCE_CM).map(([key, cm]) => [key, String(cm)]),
+  );
+  return { ...valuesByKey, ...fixed };
 }
 
 // ---------------------------------------------------------------------------

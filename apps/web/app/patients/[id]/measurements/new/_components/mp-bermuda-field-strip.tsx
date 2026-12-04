@@ -71,6 +71,26 @@ export function MpBermudaFieldStrip({
     <section aria-label="Medidas de media pantalón y bermuda" className="flex min-h-0 flex-col">
       <ul className="flex flex-col gap-1.5 p-2 sm:p-2.5">
         {items.map((item) => {
+          if (typeof item.fixedValue === "number") {
+            return (
+              <li
+                key={item.key}
+                data-mp-field-key={item.key}
+                data-mp-field-state="fixed"
+                className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1.5 sm:py-2"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-slate-700 sm:text-xs">{item.label}</span>
+                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Fijo
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Medida fija, no se mide · {item.fixedValue} {item.unit}
+                </p>
+              </li>
+            );
+          }
           const value = valuesByKey[item.key] ?? "";
           const isFilled = value.trim().length > 0;
           const isActive = item.key === activeFieldKey;

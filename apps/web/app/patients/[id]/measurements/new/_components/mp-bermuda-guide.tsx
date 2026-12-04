@@ -7,7 +7,11 @@
  * One bilateral figure (both legs). No pierna izquierda/derecha split.
  */
 
-import { buildMpBermudaTemplate, type MpBermudaTemplateField } from "@/lib/mp-bermuda-template";
+import {
+  buildMpBermudaTemplate,
+  isMpBermudaFixedField,
+  type MpBermudaTemplateField,
+} from "@/lib/mp-bermuda-template";
 import { measurementRangeHint } from "@/lib/measurement-range-hint";
 import {
   MP_PAPER_FIGURE,
@@ -164,6 +168,7 @@ function resolveLegEntryKeys(
     if (side !== "right" && side !== "left") continue;
     if (!sides.includes(side)) continue;
     if (typeof field.metadata.markerId !== "string") continue;
+    if (isMpBermudaFixedField(field.key)) continue;
     const isStation =
       field.metadata.kind === "circumference" && isPaperStation(field.metadata.stationId);
     const isDistance =

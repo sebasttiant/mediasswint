@@ -10,7 +10,12 @@ import { MpBermudaShellLayout } from "../app/patients/[id]/measurements/new/_com
 import { usesMpBermudaLayout } from "../app/patients/[id]/measurements/measurements-ui";
 import type { TemplateSnapshot, TemplateSnapshotField } from "../lib/measurements";
 import { buildMentoneraTemplate } from "../lib/mentonera-template";
-import { buildMpBermudaTemplate, MP_BERMUDA_TEMPLATE_CODE } from "../lib/mp-bermuda-template";
+import {
+  buildMpBermudaTemplate,
+  isMpBermudaFixedField,
+  MP_BERMUDA_FIXED_DISTANCE_CM,
+  MP_BERMUDA_TEMPLATE_CODE,
+} from "../lib/mp-bermuda-template";
 import { countAttributeValue, openingTagFor, render } from "./support/render";
 
 type Edit = {
@@ -102,7 +107,7 @@ describe("MP/Bermuda paper shell layout", () => {
     assert.match(markup, /<input[^>]*id="mp-field-mpRightKneeCircumference"/);
   });
 
-  it("gives every per-leg distance an enterable field in the Formato view", () => {
+  it("gives every operator-measured per-leg distance an enterable field in the Formato view", () => {
     const markup = layout({ activeFieldKey: "mpRightKneeCircumference" });
     const distanceKeys = buildMpBermudaTemplate()
       .sections.flatMap((section) => section.fields)
@@ -111,11 +116,23 @@ describe("MP/Bermuda paper shell layout", () => {
 
     assert.equal(distanceKeys.length, 24);
     for (const key of distanceKeys) {
+      if (isMpBermudaFixedField(key)) continue;
       assert.ok(markup.includes(`id="${mpBermudaFieldInputId(key)}"`), `missing input for ${key}`);
     }
   });
 
-  it("covers all 55 required fields between the Formato and Cuerpo views", () => {
+  it("prints the fixed 10 cm groin distance as an instruction, never as an input", () => {
+    const markup = layout({ activeFieldKey: "mpRightKneeCircumference" });
+
+    assert.equal(countAttributeValue(markup, "data-mp-field-state", "fixed"), 2);
+    for (const key of Object.keys(MP_BERMUDA_FIXED_DISTANCE_CM)) {
+      assert.equal(markup.includes(`id="${mpBermudaFieldInputId(key)}"`), false, `${key} must not be an input`);
+      assert.ok(markup.includes(`data-mp-field-key="${key}"`), `${key} must stay listed`);
+    }
+    assert.match(markup, /Fijo/);
+  });
+
+  it("lists all 55 required fields between the Formato and Cuerpo views", () => {
     const legs = layout({ activeFieldKey: "mpRightKneeCircumference" });
     const body = layout({ activeFieldKey: "mpHeight" });
     const required = buildMpBermudaTemplate()
@@ -124,7 +141,7 @@ describe("MP/Bermuda paper shell layout", () => {
 
     assert.equal(required.length, 55);
     const missing = required.filter(
-      (key) => !legs.includes(`id="${mpBermudaFieldInputId(key)}"`) && !body.includes(`id="${mpBermudaFieldInputId(key)}"`),
+      (key) => !legs.includes(`data-mp-field-key="${key}"`) && !body.includes(`data-mp-field-key="${key}"`),
     );
     assert.deepEqual(missing, []);
   });
