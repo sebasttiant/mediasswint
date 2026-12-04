@@ -31,6 +31,12 @@ const MP_MARKER_ID = "right-knee-circumference";
 const MP_INPUT_ID = `mp-field-${MP_FIELD_KEY}`;
 const MP_STICKY_ID = `mp-active-${MP_FIELD_KEY}`;
 
+// Passive effects of the shell are scheduled, not run inline. Each case waits a
+// tick so that work finishes inside the test, as the runner requires.
+function settle(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 function focusedCaptureInput(doc: Document): HTMLInputElement | null {
   const sticky = doc.getElementById(MP_STICKY_ID);
   if (sticky instanceof HTMLInputElement) return sticky;
@@ -62,7 +68,7 @@ describe("MeasurementShell MP/Bermuda paper focus synchronization", () => {
     return doc.querySelector<HTMLInputElement>(`input[data-mp-marker-id="${MP_MARKER_ID}"]`);
   }
 
-  it("focusing a paper cuadro marks that contorno active in strip and coach", () => {
+  it("focusing a paper cuadro marks that contorno active in strip and coach", async () => {
     const { document } = shell();
     const cuadro = paperCuadro(document);
     assert.ok(cuadro, `paper cuadro ${MP_MARKER_ID} rendered`);
@@ -83,9 +89,10 @@ describe("MeasurementShell MP/Bermuda paper focus synchronization", () => {
     );
     assert.equal(activeRows.length, 1, "exactly one strip row is active");
     assert.equal(activeRows[0].getAttribute("data-mp-field-key"), MP_FIELD_KEY);
+    await settle();
   });
 
-  it("active and filled coexist on the same paper cuadro", () => {
+  it("active and filled coexist on the same paper cuadro", async () => {
     const { document } = shell({ [MP_FIELD_KEY]: "38" });
     const cuadro = paperCuadro(document)!;
     flushSync(() => {
@@ -100,9 +107,10 @@ describe("MeasurementShell MP/Bermuda paper focus synchronization", () => {
     const rowEl = document.querySelector<HTMLElement>(`[data-mp-field-key="${MP_FIELD_KEY}"]`)!;
     assert.match(rowEl.getAttribute("data-filled") ?? "", /true/, "row is filled");
     assert.match(rowEl.getAttribute("aria-current") ?? "", /true/, "row is active");
+    await settle();
   });
 
-  it("sticky coach can receive focus for the active field", () => {
+  it("sticky coach can receive focus for the active field", async () => {
     const { document } = shell();
     const cuadro = paperCuadro(document)!;
     flushSync(() => {
@@ -111,5 +119,6 @@ describe("MeasurementShell MP/Bermuda paper focus synchronization", () => {
     });
     const input = focusedCaptureInput(document);
     assert.ok(input, "sticky or strip input available after activation");
+    await settle();
   });
 });
