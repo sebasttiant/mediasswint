@@ -188,6 +188,7 @@ describe("renderPatientDetailView composition", () => {
     assert.equal(props.title, "Ada Lovelace");
     assert.equal(props.kicker, "MEDIASSWINT · Ficha de paciente");
     assert.equal(props.userLabel, "Bienvenido, Ada Lovelace");
+    assert.equal((view.props as { headerVariant?: string }).headerVariant, "band");
     assert.ok(props.description.includes("Datos demográficos"));
     assert.ok(props.description.includes("Historia clínica"));
     assert.ok(props.description.includes("Operaciones comerciales"));

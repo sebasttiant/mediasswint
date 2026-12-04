@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ageToApproxBirthDate, computeAge, formatISODate } from "@/lib/patient-age";
 import { useRouter } from "next/navigation";
 
-import { PATIENT_TIMELINE_EVENT_TYPE } from "@/lib/patient-timeline";
 import { formatClinicDate, formatClinicDateTime } from "@/lib/datetime";
 import { normalizeHealthInsuranceForPayload } from "@/lib/patient-health-insurance";
 import { MAX_HEALTH_INSURANCE_LENGTH } from "@/lib/patients-input";
@@ -21,7 +20,6 @@ import {
 
 import styles from "../page.module.css";
 import {
-  buildMeasurementDetailHref,
   buildNewMeasurementHref,
   DOCUMENT_TYPE_OPTIONS,
   executePatientSaveNavigation,
@@ -44,24 +42,10 @@ import {
   buildOperationFinancials,
   buildMeasurementsSectionViewModel,
 } from "./patient-detail-view";
-
-function getTimelineBadgeLabel(type: string): string {
-  if (type === PATIENT_TIMELINE_EVENT_TYPE.MEASUREMENT_CREATED) return "Medición creada";
-  if (type === PATIENT_TIMELINE_EVENT_TYPE.MEASUREMENT_COMPLETED) return "Medición finalizada";
-  if (type === PATIENT_TIMELINE_EVENT_TYPE.PATIENT_CREATED) return "Paciente creado";
-  if (type === PATIENT_TIMELINE_EVENT_TYPE.PATIENT_UPDATED) return "Paciente actualizado";
-  return "Evento clínico";
-}
-
-type StatusInfo = { label: string; color: string; bg: string };
-
-const STATUS_MAP: Record<string, StatusInfo> = {
-  PRESUPUESTO: { label: "Presupuesto", color: "#b8733f", bg: "#fef5ec" },
-  CONFIRMADO: { label: "Confirmado", color: "#10b981", bg: "#ecfdf5" },
-  EN_PRODUCCION: { label: "En producción", color: "#3b82f6", bg: "#eff6ff" },
-  ENTREGADO: { label: "Entregado", color: "#8b5cf6", bg: "#f5f3ff" },
-  CANCELADO: { label: "Cancelado", color: "#ef4444", bg: "#fef2f2" },
-};
+import { buildPatientFacts, buildPatientSummary } from "./patient-detail-summary";
+import { PatientHistoryList } from "./patient-history-list";
+import { PatientSummaryStrip } from "./patient-summary-strip";
+import { StatusBadge } from "../../_components/dashboard/status-badge";
 
 const STATUS_OPTIONS = [
   { value: "PRESUPUESTO", label: "Presupuesto" },
@@ -70,10 +54,6 @@ const STATUS_OPTIONS = [
   { value: "ENTREGADO", label: "Entregado" },
   { value: "CANCELADO", label: "Cancelado" },
 ];
-
-function getOperationStatusInfo(status: string): StatusInfo {
-  return STATUS_MAP[status] ?? { label: status, color: "#6b7280", bg: "#f3f4f6" };
-}
 
 function formatCurrency(value: string | number | null): string {
   if (value === null || value === undefined) return "—";
@@ -156,6 +136,7 @@ export default function PatientDetailClient({
   const router = useRouter();
   const [form, setForm] = useState<PatientFormState>(() => patientToFormState(initialPatient));
   const [saving, setSaving] = useState(false);
+  const [editingPatient, setEditingPatient] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // New operation form state
@@ -397,12 +378,59 @@ export default function PatientDetailClient({
     patientId: initialPatient.id,
   });
 
+  const patientSummary = buildPatientSummary({
+    patient: initialPatient,
+    measurements: recentMeasurements,
+    operations,
+  });
+  const patientFacts = buildPatientFacts(initialPatient);
+
+  function startNewOperation() {
+    setShowOperationForm(true);
+    setEditingOperationId(null);
+    setDepositOperationId(null);
+    document.getElementById("operaciones")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <div className={styles.page}>
+      <div className="grid gap-4">
+      <PatientSummaryStrip
+        summary={patientSummary}
+        pendingBalanceLabel={formatCurrency(patientSummary.pendingBalance)}
+        newMeasurementHref={buildNewMeasurementHref(initialPatient.id)}
+        onNewOperation={startNewOperation}
+      />
+      <div className="grid items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid gap-4 xl:sticky xl:top-4">
       <section className={styles.card}>
-        <h2>Datos demográficos</h2>
+        <div className={styles.tableHeader}>
+          <h2>Datos demográficos</h2>
+          <button
+            type="button"
+            className={styles.ghostButton}
+            aria-expanded={editingPatient}
+            onClick={() => setEditingPatient((current) => !current)}
+          >
+            {editingPatient ? "Cerrar edición" : "Editar datos"}
+          </button>
+        </div>
+        {!editingPatient ? (
+          patientFacts.length > 0 ? (
+            <dl className="mt-3 grid gap-2 text-sm">
+              {patientFacts.map((fact) => (
+                <div key={fact.label} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-2">
+                  <dt className="text-slate-500">{fact.label}</dt>
+                  <dd className="break-words font-medium text-slate-900">{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className={styles.muted}>Todavía no hay datos cargados. Usá “Editar datos” para completarlos.</p>
+          )
+        ) : null}
         {error ? <p className={styles.error}>{error}</p> : null}
-        <form onSubmit={onSubmit} className={styles.formGrid}>
+        <form onSubmit={onSubmit} className={styles.formGrid} hidden={!editingPatient}>
           {/* 1. Nombre completo — full width */}
           <label className={styles.fullWidthField}>
             Nombre completo*
@@ -564,63 +592,24 @@ export default function PatientDetailClient({
         </form>
       </section>
 
-      <section className={styles.card}>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+      <section className={`${styles.card} order-3`}>
         <div className={styles.tableHeader}>
           <div>
             <h2>Historia clínica</h2>
-            <p className={styles.muted}>Timeline cronológico de eventos del paciente</p>
+            <p className={styles.muted}>Eventos recientes del paciente</p>
           </div>
         </div>
-
-        {timeline.length > 0 ? (
-          <ol className={styles.timelineList}>
-            {timeline.map((event) => (
-              <li key={event.id} className={styles.timelineItem}>
-                <div className={styles.timelineMarker} aria-hidden="true" />
-                <div className={styles.timelineContent}>
-                  <div className={styles.timelineHeader}>
-                    <span className={styles.timelineBadge}>{getTimelineBadgeLabel(event.type)}</span>
-                    <time dateTime={event.occurredAt} className={styles.muted}>
-                      {formatClinicDateTime(event.occurredAt)}
-                    </time>
-                  </div>
-                  <h3>{event.title}</h3>
-                  {event.description ? <p className={styles.muted}>{event.description}</p> : null}
-                  {event.measurementId ? (
-                    <Link
-                      className={styles.patientNameLink}
-                      href={buildMeasurementDetailHref(initialPatient.id, event.measurementId)}
-                    >
-                      Ver detalle de medición
-                    </Link>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className={styles.muted}>Todavía no hay eventos clínicos para mostrar.</p>
-        )}
+        <PatientHistoryList patientId={initialPatient.id} timeline={timeline} />
       </section>
 
-      <section className={styles.card}>
+      <section id="operaciones" className={`${styles.card} order-2 scroll-mt-4`}>
         <div className={styles.tableHeader}>
           <div>
             <h2>Operaciones Comerciales</h2>
             <p className={styles.muted}>Presupuestos, pedidos y pagos del paciente</p>
           </div>
-          {!showOperationForm && (
-            <button
-              className={styles.primaryButton}
-              onClick={() => {
-                setShowOperationForm(true);
-                setEditingOperationId(null);
-                setDepositOperationId(null);
-              }}
-            >
-              + Nueva Operación
-            </button>
-          )}
         </div>
 
         {/* Summary */}
@@ -825,7 +814,6 @@ export default function PatientDetailClient({
         {operations.length > 0 ? (
           <div className={styles.operationList}>
             {operations.map((op) => {
-              const statusInfo = getOperationStatusInfo(op.status);
               const financials = buildOperationFinancials(op);
               const isEditing = editingOperationId === op.id;
               const isDepositing = depositOperationId === op.id;
@@ -1015,12 +1003,7 @@ export default function PatientDetailClient({
                     <>
                       <div className={styles.operationCardHeader}>
                         <div>
-                          <span
-                            className={styles.operationStatusBadge}
-                            style={{ background: statusInfo.bg, color: statusInfo.color }}
-                          >
-                            {statusInfo.label}
-                          </span>
+                          <StatusBadge status={op.status} />
                           <h3 className={styles.operationTitle}>
                             {op.garmentType ?? "Operación comercial"}
                           </h3>
@@ -1195,15 +1178,12 @@ export default function PatientDetailClient({
         )}
       </section>
 
-      <section className={styles.card}>
+      <section className={`${styles.card} order-1`}>
         <div className={styles.tableHeader}>
           <div>
             <h2>Mediciones</h2>
             <p className={styles.muted}>Mediciones digitales recientes del paciente</p>
           </div>
-          <Link className={styles.primaryButton} href={buildNewMeasurementHref(initialPatient.id)}>
-            Nueva medición
-          </Link>
         </div>
         {measurementsViewModel.kind === "empty" ? (
           <p className={styles.muted}>{measurementsViewModel.message}</p>
@@ -1227,7 +1207,9 @@ export default function PatientDetailClient({
                         {formatClinicDateTime(row.measuredAt)}
                       </Link>
                     </td>
-                    <td data-label="Estado">{row.status}</td>
+                    <td data-label="Estado">
+                      <StatusBadge status={row.status} variant="measurement" />
+                    </td>
                     <td data-label="Prenda">{row.garmentType ?? "—"}</td>
                     <td data-label="Clase">{row.compressionClass ?? "—"}</td>
                     <td data-label="Diagnóstico">{row.diagnosis ?? "—"}</td>
@@ -1238,6 +1220,9 @@ export default function PatientDetailClient({
           </div>
         )}
       </section>
+      </div>
+      </div>
+      </div>
     </div>
   );
 }
