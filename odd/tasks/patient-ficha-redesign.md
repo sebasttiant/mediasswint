@@ -22,7 +22,7 @@ Test runner: `node --import tsx --test tests/<file>` and `tests-render` with `re
 - T2 [S5,S7] — presentational components (summary strip, compact history) with render tests — route: inline — status: done (8/8 render)
 - T3 [S3,S4,S6] — wire layout, edit toggle, status badges and band header into `patient-detail-client.tsx` — route: inline — status: done (duplicate section buttons removed; strip owns the actions)
 - T4 [S3] — browser check on the dev server (desktop and phone width) and full suites — route: inline — status: done (browser desktop OK; unit 1119/1119, render+mount 92/92, tsc, eslint). Phone width not yet checked
-- T5 — visual polish of Operaciones cards and the measurement context and capture screens — route: inline — status: pending (next stage)
+- T5 — visual polish of Operaciones cards, measurement context and capture panel/footer — route: inline — status: done (browser checked desktop; tsc, eslint, render/mount 92/92). Figure geometry untouched.
 
 ## Log
 
@@ -31,3 +31,4 @@ Test runner: `node --import tsx --test tests/<file>` and `tests-render` with `re
 - L3: User (verbatim, 2026-12-04): "es decir quiero optimizar eso que se ve mejor no asi de plano pero la informacion se vea"
 - L4: 2026-12-04 — The earlier proposal used tabs. L3 says the information must stay visible, so tabs are dropped for a two-column layout with a bounded history. Assumption: "arregla lo anterior" refers to the previous proposal; main CI for `2e4b10f` finished green, so there was no CI failure to fix.
 - L5: 2026-12-04 — Routed inline: UI-only, no data, permission or API change. Risk: none.
+- L6: 2026-12-04 — User asked to integrate the remaining visual improvements before deploy. Done: operation cards (status accent, finance tiles, summary tiles), context step (brand band, brand focus, taller controls), capture panel header and progress footer. Not touched: MR/MP figure geometry (paper-exact, covered by earlier PRs). Risk: none (presentational class changes only).

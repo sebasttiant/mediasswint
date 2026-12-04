@@ -77,15 +77,15 @@ export function MrFieldStrip({
       <div className="flex flex-col gap-3 p-2 sm:p-2.5">
         {groups.map(({ side, blocks }) => (
           <div key={side} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <header className="sticky top-0 z-10 border-b border-slate-200 bg-slate-100 px-3 py-1.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-700">
+            <header className="sticky top-0 z-10 border-b border-slate-200 bg-navy px-3 py-2">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-white">
                 {SIDE_TITLE[side]}
               </h3>
             </header>
 
             {blocks.map(({ kind, items: blockItems }) => (
               <div key={`${side}-${kind}`} className="border-b border-slate-100 last:border-b-0">
-                <p className="bg-slate-50/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                <p className="bg-slate-50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   {KIND_TITLE[kind]}
                 </p>
                 <ul className="divide-y divide-slate-100">
@@ -108,7 +108,7 @@ export function MrFieldStrip({
                         <div className="flex items-center gap-2">
                           <label
                             htmlFor={inputId}
-                            className="min-w-0 flex-1 truncate text-[12px] font-medium text-slate-700"
+                            className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-800"
                             title={item.label}
                           >
                             {shortLabel(item)}
@@ -129,7 +129,7 @@ export function MrFieldStrip({
                               onFocus?.(item.key);
                               onChange(item.key, event.target.value);
                             }}
-                            className={`h-8 w-[4.5rem] shrink-0 rounded-md border px-2 text-center font-mono text-sm outline-none ${
+                            className={`h-9 w-[4.5rem] shrink-0 rounded-md border px-2 text-center font-mono text-sm outline-none ${
                               error
                                 ? "border-red-400 bg-red-50"
                                 : isActive
@@ -139,7 +139,7 @@ export function MrFieldStrip({
                                     : "border-slate-200 bg-white focus:border-brand focus:ring-2 focus:ring-brand/15"
                             }`}
                           />
-                          <span className="w-6 shrink-0 text-[11px] text-slate-400">{item.unit}</span>
+                          <span className="w-6 shrink-0 text-xs text-slate-400">{item.unit}</span>
                         </div>
                         {error ? (
                           <p id={`${inputId}-error`} className="mt-0.5 text-[11px] text-red-600">
