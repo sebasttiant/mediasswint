@@ -111,7 +111,7 @@ export async function fetchDailyCashbox(options?: {
   const [movements, expenses, counts] = await Promise.all([
     prisma.paymentMovement.findMany({
       where: bounds ? { paidAt: { gte: bounds.gte, lt: bounds.lt } } : undefined,
-      select: { amount: true, method: true, incomeType: true, paidAt: true },
+      select: { amount: true, method: true, incomeType: true, bank: true, paidAt: true },
     }),
     prisma.expense.findMany({
       where: bounds ? { date: { gte: bounds.gte, lt: bounds.lt } } : undefined,
@@ -127,6 +127,7 @@ export async function fetchDailyCashbox(options?: {
     amount: decimalToNumber(m.amount),
     method: m.method,
     incomeType: m.incomeType,
+    bank: m.bank,
     dateKey: toCashboxDateKey(m.paidAt),
   }));
 

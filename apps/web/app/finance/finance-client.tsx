@@ -92,7 +92,8 @@ const DETAIL_HEADERS: ReadonlyArray<{
   { label: "Recl. 1 Vez", key: "reclamadoPrimeraVez", bg: CASHBOX_COLORS.reclamados },
   { label: "Recl. R", key: "reclamadoR", bg: CASHBOX_COLORS.reclamados },
   { label: "Total Reclamados", key: "totalReclamados", bg: CASHBOX_COLORS.reclamados, strong: true },
-  { label: "Transferencia", key: "transferencias", bg: CASHBOX_COLORS.bancos },
+  { label: "Bancolombia", key: "bancolombia", bg: CASHBOX_COLORS.bancos },
+  { label: "Otras transferencias", key: "transferencias", bg: CASHBOX_COLORS.bancos },
   { label: "BOLD", key: "bold", bg: CASHBOX_COLORS.bancos },
   { label: "Tarjeta débito", key: "tarjetaDebito", bg: CASHBOX_COLORS.bancos },
   { label: "Tarjeta crédito", key: "tarjetaCredito", bg: CASHBOX_COLORS.bancos },
@@ -110,7 +111,7 @@ const DETAIL_HEADERS: ReadonlyArray<{
 const DETAIL_GROUPS: ReadonlyArray<{ label: string; span: number; bg?: string }> = [
   { label: "Abonos", span: 4, bg: CASHBOX_COLORS.abonos },
   { label: "Reclamados", span: 3, bg: CASHBOX_COLORS.reclamados },
-  { label: "Bancos / electrónicos", span: 5, bg: CASHBOX_COLORS.bancos },
+  { label: "Bancos / electrónicos", span: 6, bg: CASHBOX_COLORS.bancos },
   { label: "Otros", span: 1 },
   { label: "Conciliación", span: 5 },
 ];

@@ -64,6 +64,7 @@ export type CashboxMovement = {
   method: PaymentMethod;
   incomeType: PaymentIncomeType;
   dateKey: string; // YYYY-MM-DD (see toCashboxDateKey)
+  bank?: PaymentBank | null;
 };
 
 export type CashboxExpense = { amount: number; dateKey: string };
@@ -82,6 +83,7 @@ export type DailyCashboxRow = {
   totalReclamados: number;
   // Medios de pago (by method)
   efectivo: number;
+  bancolombia: number;
   transferencias: number;
   bold: number;
   tarjetaDebito: number;
@@ -251,6 +253,7 @@ type Accumulator = {
   reclamadoPrimeraVez: number;
   reclamadoR: number;
   efectivo: number;
+  bancolombia: number;
   transferencias: number;
   bold: number;
   tarjetaDebito: number;
@@ -268,6 +271,7 @@ function emptyAccumulator(): Accumulator {
     reclamadoPrimeraVez: 0,
     reclamadoR: 0,
     efectivo: 0,
+    bancolombia: 0,
     transferencias: 0,
     bold: 0,
     tarjetaDebito: 0,
@@ -298,13 +302,24 @@ function addIncome(acc: Accumulator, incomeType: PaymentIncomeType, amount: numb
   }
 }
 
-function addMethod(acc: Accumulator, method: PaymentMethod, amount: number): void {
+function addMethod(
+  acc: Accumulator,
+  method: PaymentMethod,
+  amount: number,
+  bank: PaymentBank | null,
+): void {
   switch (method) {
     case "EFECTIVO":
       acc.efectivo += amount;
       break;
     case "TRANSFERENCIA":
-      acc.transferencias += amount;
+      // Bancolombia has its own column (it mirrors the original sheet); any other bank,
+      // or a transfer without a bank, stays in the generic Transferencia column.
+      if (bank === "BANCOLOMBIA") {
+        acc.bancolombia += amount;
+      } else {
+        acc.transferencias += amount;
+      }
       break;
     case "BOLD":
       acc.bold += amount;
@@ -325,7 +340,7 @@ function toRow(date: string, acc: Accumulator): DailyCashboxRow {
   const totalAbonos = round2(acc.primeraVez + acc.r + acc.mefe);
   const totalReclamados = round2(acc.reclamadoPrimeraVez + acc.reclamadoR);
   const totalBancos = round2(
-    acc.transferencias + acc.bold + acc.tarjetaDebito + acc.tarjetaCredito,
+    acc.bancolombia + acc.transferencias + acc.bold + acc.tarjetaDebito + acc.tarjetaCredito,
   );
   const otros = round2(acc.otros);
   const efectivo = round2(acc.efectivo);
@@ -350,6 +365,7 @@ function toRow(date: string, acc: Accumulator): DailyCashboxRow {
     reclamadoR: round2(acc.reclamadoR),
     totalReclamados,
     efectivo,
+    bancolombia: round2(acc.bancolombia),
     transferencias: round2(acc.transferencias),
     bold: round2(acc.bold),
     tarjetaDebito: round2(acc.tarjetaDebito),
@@ -388,7 +404,7 @@ export function buildDailyCashbox(
   for (const movement of movements) {
     const acc = ensure(movement.dateKey);
     addIncome(acc, movement.incomeType, movement.amount);
-    addMethod(acc, movement.method, movement.amount);
+    addMethod(acc, movement.method, movement.amount, movement.bank ?? null);
   }
 
   for (const expense of expenses) {
