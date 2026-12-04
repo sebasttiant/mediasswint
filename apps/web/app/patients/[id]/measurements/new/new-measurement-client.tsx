@@ -14,11 +14,13 @@ import {
   resolveLegacyGarmentSelectOption,
 } from "@/lib/garment-catalog";
 import type { TemplateSnapshot } from "@/lib/measurements";
+import { isMpBermudaFixedField, MP_BERMUDA_TEMPLATE_CODE } from "@/lib/mp-bermuda-template";
 import { toClinicDatetimeLocal } from "@/lib/datetime";
 import { completionFieldErrors, interpretSaveResponse } from "@/lib/measurement-save-outcome";
 
 import {
   getFilledZoneIdsFromValues,
+  withMpBermudaFixedValues,
   getHeadLayoutCompletionBlock,
 } from "../measurements-ui";
 import { PatientHeaderStrip } from "./_components/patient-header-strip";
@@ -84,7 +86,11 @@ function stringsFromSavedValues(valuesByKey: Record<string, number | null>): Rec
 function countTotalZones(templateSnapshot: TemplateSnapshot): number {
   let total = 0;
   for (const section of templateSnapshot.sections) {
-    total += section.fields.length;
+    for (const field of section.fields) {
+      // Printed fixed MP/Bermuda values are never typed, so they are not progress.
+      if (templateSnapshot.code === MP_BERMUDA_TEMPLATE_CODE && isMpBermudaFixedField(field.key)) continue;
+      total += 1;
+    }
   }
   return total;
 }
@@ -113,7 +119,10 @@ export default function NewMeasurementClient({ patientId, patientName, patientSe
   const bodyFigureSex = resolveBodyFigureSex(patientSexSnapshot);
 
   const filledCount = draft
-    ? getFilledZoneIdsFromValues(draft.templateSnapshot, draft.valuesByKey).size
+    ? getFilledZoneIdsFromValues(
+        draft.templateSnapshot,
+        withMpBermudaFixedValues(draft.templateSnapshot, draft.valuesByKey),
+      ).size
     : 0;
 
   const totalCount = draft ? countTotalZones(draft.templateSnapshot) : 0;
@@ -181,7 +190,7 @@ export default function NewMeasurementClient({ patientId, patientName, patientSe
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            valuesByKey: valuesPayload(draft.valuesByKey),
+            valuesByKey: valuesPayload(withMpBermudaFixedValues(draft.templateSnapshot, draft.valuesByKey)),
             complete,
             measuredAt: toIsoInstant(measuredAt),
             garmentType,

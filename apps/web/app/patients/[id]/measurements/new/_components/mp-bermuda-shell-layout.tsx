@@ -44,6 +44,11 @@ function isLegEntry(item: MpBermudaFieldStripItem): boolean {
   return (item.side === "right" || item.side === "left") && (Boolean(item.station) || Boolean(item.endpoints));
 }
 
+/** A leg entry the operator types; printed fixed values are listed but never counted. */
+function isOperatorLegEntry(item: MpBermudaFieldStripItem): boolean {
+  return isLegEntry(item) && typeof item.fixedValue !== "number";
+}
+
 const VIEW_TABS: ReadonlyArray<{ view: ShellView; label: string; hint: string }> = [
   { view: "legs", label: "Formato", hint: "medidas de ambas piernas" },
   { view: "shared", label: "Cuerpo", hint: "estatura · peso · tallas" },
@@ -154,11 +159,12 @@ export function MpBermudaShellLayout({
     : { kind: "empty" as const };
   const activeOutOfRange = activeHint.kind === "out_of_range";
 
-  const filledOnSide = stripItems.filter((item) => isFilled(valuesByKey[item.key])).length;
-  const totalOnSide = stripItems.length;
+  const operatorItemsOnSide = stripItems.filter((item) => typeof item.fixedValue !== "number");
+  const filledOnSide = operatorItemsOnSide.filter((item) => isFilled(valuesByKey[item.key])).length;
+  const totalOnSide = operatorItemsOnSide.length;
   const activeStepIndex = Math.max(
     0,
-    stripItems.findIndex((item) => item.key === activeFieldKey),
+    operatorItemsOnSide.findIndex((item) => item.key === activeFieldKey),
   );
   const stepNumber = activeFieldKey ? activeStepIndex + 1 : 0;
 
@@ -193,11 +199,11 @@ export function MpBermudaShellLayout({
           const selected = tab.view === focusView;
           const count = allStripItems.filter((item) => {
             if (tab.view === "shared") return item.side === "shared" && isFilled(valuesByKey[item.key]);
-            return isLegEntry(item) && isFilled(valuesByKey[item.key]);
+            return isOperatorLegEntry(item) && isFilled(valuesByKey[item.key]);
           }).length;
           const total = allStripItems.filter((item) => {
             if (tab.view === "shared") return item.side === "shared";
-            return isLegEntry(item);
+            return isOperatorLegEntry(item);
           }).length;
           return (
             <button
