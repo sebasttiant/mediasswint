@@ -37,7 +37,7 @@ export function DataTable<T>({
             <dl className="flex flex-col gap-2.5">
               {columns.map((col) => (
                 <div key={col.key} className="min-w-0">
-                  <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     {col.header}
                   </dt>
                   <dd className="mt-0.5 min-w-0 break-words text-sm text-slate-700">
@@ -57,7 +57,7 @@ export function DataTable<T>({
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`border-b border-slate-200 px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 ${col.align === "right" ? "text-right" : "text-left"} ${col.className ?? ""}`}
+                className={`border-b border-slate-200 px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 ${col.align === "right" ? "text-right" : "text-left"} ${col.className ?? ""}`}
               >
                 {col.header}
               </th>

@@ -186,7 +186,7 @@ export function CommandPalette({ open, onClose, inputRef }: CommandPaletteProps)
 
               {filteredNavCommands.length > 0 && (
                 <div className="mb-1">
-                  <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">Navegación</p>
+                  <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Navegación</p>
                   {filteredNavCommands.map((item, idx) => (
                     <CommandRow
                       key={item.id}
@@ -200,7 +200,7 @@ export function CommandPalette({ open, onClose, inputRef }: CommandPaletteProps)
 
               {patientItems.length > 0 && (
                 <div>
-                  <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">Pacientes</p>
+                  <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Pacientes</p>
                   {patientItems.map((item, idx) => (
                     <CommandRow
                       key={item.id}
@@ -214,10 +214,10 @@ export function CommandPalette({ open, onClose, inputRef }: CommandPaletteProps)
             </div>
 
             {/* Footer */}
-            <div className="flex items-center gap-4 border-t border-edge px-4 py-2 text-[10px] text-ink-muted">
-              <span><kbd className="rounded bg-surface-soft px-1 py-0.5 font-mono text-[10px]">↑↓</kbd> navegar</span>
-              <span><kbd className="rounded bg-surface-soft px-1 py-0.5 font-mono text-[10px]">↵</kbd> abrir</span>
-              <span><kbd className="rounded bg-surface-soft px-1 py-0.5 font-mono text-[10px]">Esc</kbd> cerrar</span>
+            <div className="flex items-center gap-4 border-t border-edge px-4 py-2 text-[11px] text-ink-muted">
+              <span><kbd className="rounded bg-surface-soft px-1 py-0.5 font-mono text-[11px]">↑↓</kbd> navegar</span>
+              <span><kbd className="rounded bg-surface-soft px-1 py-0.5 font-mono text-[11px]">↵</kbd> abrir</span>
+              <span><kbd className="rounded bg-surface-soft px-1 py-0.5 font-mono text-[11px]">Esc</kbd> cerrar</span>
             </div>
           </motion.div>
         </>

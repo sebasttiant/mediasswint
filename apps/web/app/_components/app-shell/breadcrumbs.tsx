@@ -64,7 +64,7 @@ export function Breadcrumbs() {
   return (
     <nav
       aria-label="Navegación de ruta"
-      className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden text-xs text-ink-muted"
+      className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden text-[13px] text-ink-muted"
     >
       {crumbs.map((crumb, index) => {
         const isLast = index === crumbs.length - 1;

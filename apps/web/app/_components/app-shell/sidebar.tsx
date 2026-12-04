@@ -14,9 +14,23 @@ import {
   buildAppShellAriaLabel,
   buildAppShellNavGroups,
   findAppShellActiveItem,
+  type AppShellNavKey,
 } from "./navigation";
 import { RecentItems } from "./recent-items";
 import type { RecentItem } from "./use-recent-items";
+
+/** Each module keeps its own tint in the sidebar so the menu scans at a glance. */
+const MODULE_TONE: Partial<Record<AppShellNavKey, string>> = {
+  dashboard: "bg-sky-400/15 text-sky-300",
+  help: "bg-slate-400/15 text-slate-300",
+  patients: "bg-rose-400/15 text-rose-300",
+  measurements: "bg-emerald-400/15 text-emerald-300",
+  operations: "bg-amber-400/15 text-amber-300",
+  finance: "bg-violet-400/15 text-violet-300",
+  admin: "bg-cyan-400/15 text-cyan-300",
+  "admin-users": "bg-cyan-400/15 text-cyan-300",
+  "admin-audit": "bg-indigo-400/15 text-indigo-300",
+};
 
 type SidebarProps = {
   recentItems: RecentItem[];
@@ -85,7 +99,7 @@ export function Sidebar({
             <Search size={14} strokeWidth={1.75} className="shrink-0" />
           </span>
           <span className="flex-1 truncate text-left text-sm">Buscar o ir a…</span>
-          <kbd className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/45 sm:inline">
+          <kbd className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/45 sm:inline">
             ⌘K
           </kbd>
         </button>
@@ -95,7 +109,7 @@ export function Sidebar({
       <nav aria-label="Módulos" className="flex-1 overflow-y-auto px-3 py-4">
         {navGroups.map((group) => (
           <div key={group.label} className="mb-6 last:mb-0">
-            <p className="px-3 pb-2 text-[10px] font-black uppercase tracking-widest text-white/45">
+            <p className="px-3 pb-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
               {group.label}
             </p>
             <div className="space-y-1">
@@ -109,15 +123,15 @@ export function Sidebar({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     aria-label={buildAppShellAriaLabel(item, active)}
-                    className={`flex min-h-[46px] items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition-colors ${
+                    className={`flex min-h-[48px] items-center gap-3 rounded-2xl px-3 py-2.5 text-base transition-colors ${
                       active
                         ? "bg-brand font-semibold text-white shadow-[0_10px_22px_rgba(179,3,3,0.3)]"
-                        : "text-slate-300 hover:bg-white/5 hover:text-white"
+                        : "font-medium text-slate-200 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                        active ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        active ? "bg-white/20 text-white" : MODULE_TONE[item.key] ?? "bg-white/5 text-slate-300"
                       }`}
                     >
                       <Icon size={18} strokeWidth={1.75} aria-hidden="true" />

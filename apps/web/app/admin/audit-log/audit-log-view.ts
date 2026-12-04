@@ -283,7 +283,7 @@ function buildAuditField(label: string, value: ReactNode): ReactElement {
     { key: label, className: "min-w-0" },
     createElement(
       "dt",
-      { className: "text-[11px] font-bold uppercase tracking-wider text-slate-400" },
+      { className: "text-xs font-bold uppercase tracking-wider text-slate-500" },
       label,
     ),
     createElement("dd", { className: "mt-0.5 min-w-0 break-words text-sm text-slate-700" }, value),
@@ -390,7 +390,7 @@ function buildList(viewModel: AuditListViewModel): ReactElement {
                   {
                     key: header,
                     className:
-                      "border-b border-slate-200 px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400",
+                      "border-b border-slate-200 px-5 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500",
                   },
                   header,
                 ),

@@ -28,11 +28,11 @@ export function PageHeader({
             {kicker}
           </p>
         ) : null}
-        <h1 className="font-display text-[1.75rem] font-bold tracking-tight text-slate-900 md:text-[2rem]">
+        <h1 className="font-display text-[1.875rem] font-semibold leading-tight tracking-tight text-slate-900 md:text-[2.375rem]">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-slate-500">{subtitle}</p>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-slate-500 md:text-lg">{subtitle}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

@@ -42,6 +42,16 @@
   --color-edge: #e2e8f0;
   --color-edge-strong: #cbd5e1;
 
+  /* Type scale: one place for the whole app. Tailwind's text-xs/sm/base utilities read these. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.75rem;
+
   --radius-card: 0.75rem;
   --radius-pill: 9999px;
 
@@ -118,8 +128,8 @@ body {
     radial-gradient(900px 420px at 100% -10%, rgba(179, 3, 3, 0.05), transparent 55%),
     linear-gradient(180deg, #f4f5f7 0%, #eef0f3 100%);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 1.0625rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

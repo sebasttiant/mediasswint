@@ -31,7 +31,7 @@ export function CardHeader({
         className,
       )}
     >
-      <h2 className="min-w-0 font-display text-lg font-bold tracking-tight text-slate-900">
+      <h2 className="min-w-0 font-display text-lg font-semibold leading-snug tracking-tight text-slate-900">
         {title}
       </h2>
       {action ? <div className="w-full shrink-0 sm:w-auto">{action}</div> : null}
