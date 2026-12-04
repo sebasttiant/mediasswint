@@ -8,7 +8,6 @@ import { getDefaultMeasurementsRepository, listPatientMeasurements } from "@/lib
 import { buildPatientTimeline } from "@/lib/patient-timeline";
 import { getPatient } from "@/lib/patients";
 
-import { LogoutButton } from "../../_components/logout-button";
 
 import type {
   OperationSummary,
@@ -175,7 +174,6 @@ export async function PatientDetailPage(
     timeline: decision.data.timeline,
     operations: decision.data.operations,
     PatientDetailClientComponent,
-    actions: <LogoutButton />,
   });
 }
 

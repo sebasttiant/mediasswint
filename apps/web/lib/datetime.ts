@@ -39,6 +39,24 @@ export function formatClinicDate(value: DateInput): string {
   }).format(toDate(value));
 }
 
+/** Time only, e.g. "5:03 p. m." — stable across server/client. */
+export function formatClinicTime(value: DateInput): string {
+  return new Intl.DateTimeFormat(CLINIC_LOCALE, {
+    timeZone: CLINIC_TIME_ZONE,
+    timeStyle: "short",
+  }).format(toDate(value));
+}
+
+/** Short day label, e.g. "lun, 1 de jun" — stable across server/client. */
+export function formatClinicDay(value: DateInput): string {
+  return new Intl.DateTimeFormat(CLINIC_LOCALE, {
+    timeZone: CLINIC_TIME_ZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(toDate(value));
+}
+
 /**
  * Convert an instant to a `datetime-local` input value ("YYYY-MM-DDTHH:mm") in
  * the clinic timezone, deterministically. Replaces the getTimezoneOffset()

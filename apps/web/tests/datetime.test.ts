@@ -5,6 +5,8 @@ import {
   CLINIC_TIME_ZONE,
   formatClinicDate,
   formatClinicDateTime,
+  formatClinicDay,
+  formatClinicTime,
 } from "../lib/datetime";
 
 // An instant late in the UTC day that lands on the *previous* calendar day in
@@ -46,5 +48,23 @@ describe("formatClinicDate", () => {
 
   it("exposes the configured clinic timezone", () => {
     assert.equal(CLINIC_TIME_ZONE, "America/Bogota");
+  });
+});
+
+describe("formatClinicTime", () => {
+  it("shows the Bogota wall-clock time, not the UTC one", () => {
+    // 2026-06-01T22:03:37Z is 17:03 in Bogota.
+    assert.match(formatClinicTime(MIDDAY), /^5:03/);
+  });
+
+  it("uses the Bogota time for instants that cross UTC midnight", () => {
+    assert.match(formatClinicTime(CROSS_MIDNIGHT), /^9:30/);
+  });
+});
+
+describe("formatClinicDay", () => {
+  it("uses the Bogota calendar day for instants that cross UTC midnight", () => {
+    assert.equal(formatClinicDay(CROSS_MIDNIGHT), formatClinicDay(MIDDAY));
+    assert.match(formatClinicDay(CROSS_MIDNIGHT), /1 de jun/);
   });
 });

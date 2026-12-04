@@ -6,11 +6,16 @@ import { Menu, Search } from "lucide-react";
 
 import { ThemeToggle } from "../theme/theme-toggle";
 import { Breadcrumbs } from "./breadcrumbs";
+import { SidebarRailToggle } from "./sidebar-rail-toggle";
+import { UserMenu } from "./user-menu";
 
 type TopbarProps = {
   userLabel?: string;
   /** Opens the mobile navigation drawer (hidden from md up, where the sidebar is static). */
   onMenuClick?: () => void;
+  /** Desktop rail state; when provided, the top bar shows the collapse toggle (md and up). */
+  railCollapsed?: boolean;
+  onToggleRail?: () => void;
 };
 
 function displayName(label?: string): string {
@@ -22,9 +27,15 @@ function initialOf(label?: string): string {
   return (displayName(label)[0] ?? "U").toUpperCase();
 }
 
-export function Topbar({ userLabel, onMenuClick }: TopbarProps) {
+export function Topbar({ userLabel, onMenuClick, railCollapsed = false, onToggleRail }: TopbarProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  }
 
   function onSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,6 +57,7 @@ export function Topbar({ userLabel, onMenuClick }: TopbarProps) {
           >
             <Menu size={18} aria-hidden="true" />
           </button>
+          {onToggleRail ? <SidebarRailToggle collapsed={railCollapsed} onToggle={onToggleRail} /> : null}
           <div className="min-w-0 flex-1">
             <Breadcrumbs />
           </div>
@@ -81,9 +93,11 @@ export function Topbar({ userLabel, onMenuClick }: TopbarProps) {
               <p className="text-sm font-semibold leading-tight text-slate-800">{displayName(userLabel)}</p>
               <p className="text-xs font-medium leading-tight text-slate-500">Panel interno</p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-strong text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.28)] ring-2 ring-white">
-              {initialOf(userLabel)}
-            </span>
+            <UserMenu
+              displayName={displayName(userLabel)}
+              initial={initialOf(userLabel)}
+              onLogout={handleLogout}
+            />
           </div>
         </div>
       </div>

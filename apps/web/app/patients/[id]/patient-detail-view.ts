@@ -188,6 +188,7 @@ export function renderPatientDetailView({
     role: user.role,
     currentPath: `/patients/${patient.id}`,
     description: buildPatientDetailDescription(),
+    headerVariant: "band",
     kicker: PATIENT_DETAIL_VIEW_KICKER,
     title: patient.fullName,
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",

@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { ComponentType, ReactElement } from "react";
 
-import { LogoutButton } from "@/app/_components/logout-button";
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
 import type { UserRole } from "@/lib/auth-edge";
 import {
@@ -117,7 +116,6 @@ export async function MeasurementDetailPage(
     user: viewUser,
     patient: decision.patient,
     measurement: measurementResult.value,
-    actions: <LogoutButton />,
     children: (
       <MeasurementDetailBody
         patient={decision.patient}

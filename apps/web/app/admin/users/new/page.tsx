@@ -4,7 +4,6 @@ import type { ComponentType, ReactElement } from "react";
 
 import { getSessionCookieName, requireActiveUserFromRequest, type UserRole } from "@/lib/auth";
 
-import { LogoutButton } from "../../../_components/logout-button";
 import { resolveAdminAccess } from "../../admin-access";
 
 import { renderNewUserView, type NewUserViewUser } from "./new-user-view";
@@ -49,7 +48,6 @@ export async function NewUserPage(deps: NewUserPageDeps = {}): Promise<ReactElem
   return renderNewUserView({
     user: viewUser,
     CreateUserFormComponent,
-    actions: <LogoutButton />,
   });
 }
 

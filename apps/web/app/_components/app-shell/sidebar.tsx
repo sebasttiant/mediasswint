@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect } from "react";
 
 import type { UserRole } from "@/lib/auth-edge";
@@ -40,6 +40,8 @@ type SidebarProps = {
   onMobileClose: () => void;
   role?: UserRole;
   modules?: readonly string[];
+  /** Desktop only: icon rail. The mobile drawer always shows the full menu. */
+  collapsed?: boolean;
 };
 
 export function Sidebar({
@@ -49,9 +51,9 @@ export function Sidebar({
   modules,
   mobileOpen,
   onMobileClose,
+  collapsed = false,
 }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const activeItem = findAppShellActiveItem(pathname) ?? APP_SHELL_NAVIGATION[0]!;
   const navGroups = buildAppShellNavGroups(role, modules);
 
@@ -75,33 +77,34 @@ export function Sidebar({
     };
   }, [mobileOpen, onMobileClose]);
 
-  async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
-    router.refresh();
-  }
-
-  const content = (
+  const renderContent = (compact: boolean) => (
     <div className="flex h-full flex-col">
-      {/* Brand */}
-      <div className="border-b border-white/10 px-5 py-[clamp(0.5rem,2.2dvh,1.25rem)]">
-        <BrandLockup inverted variant="full" />
-      </div>
+      {/* Brand: the wide logo cannot fit the icon rail, so it is shown only when expanded */}
+      {compact ? null : (
+        <div className="border-b border-white/10 px-5 py-[clamp(0.5rem,2.2dvh,1.25rem)]">
+          <BrandLockup inverted variant="full" />
+        </div>
+      )}
 
       {/* Command palette trigger */}
       <div className="px-3 pt-[clamp(0.375rem,1.6dvh,1rem)]">
         <button
           onClick={onCommandPaletteOpen}
           aria-label="Abrir paleta de comandos (Ctrl+K)"
-          className="flex min-h-[clamp(2.25rem,5dvh,2.75rem)] w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-white/70 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white"
+          title={compact ? "Buscar o ir a… (Ctrl+K)" : undefined}
+          className={`flex min-h-[clamp(2.25rem,5dvh,2.75rem)] items-center rounded-2xl border border-white/10 bg-white/5 text-white/70 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white ${
+            compact ? "w-full justify-center px-0 py-1.5" : "w-full gap-2.5 px-3.5 py-1.5"
+          }`}
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">
             <Search size={14} strokeWidth={1.75} className="shrink-0" />
           </span>
-          <span className="flex-1 truncate text-left text-sm">Buscar o ir a…</span>
-          <kbd className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/45 sm:inline">
-            ⌘K
-          </kbd>
+          {compact ? null : <span className="flex-1 truncate text-left text-sm">Buscar o ir a…</span>}
+          {compact ? null : (
+            <kbd className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/45 sm:inline">
+              ⌘K
+            </kbd>
+          )}
         </button>
       </div>
 
@@ -112,9 +115,13 @@ export function Sidebar({
       >
         {navGroups.map((group) => (
           <div key={group.label} className="mb-[clamp(0.5rem,2.2dvh,1.5rem)] last:mb-0">
-            <p className="px-3 pb-[clamp(0.25rem,0.9dvh,0.5rem)] text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-              {group.label}
-            </p>
+            {compact ? (
+              <div className="mx-3 mb-2 border-t border-white/10" aria-hidden="true" />
+            ) : (
+              <p className="px-3 pb-[clamp(0.25rem,0.9dvh,0.5rem)] text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+                {group.label}
+              </p>
+            )}
             <div className="space-y-[clamp(0.125rem,0.5dvh,0.25rem)]">
               {group.items.map((item) => {
                 const active = item.key === activeItem.key;
@@ -126,7 +133,10 @@ export function Sidebar({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     aria-label={buildAppShellAriaLabel(item, active)}
-                    className={`flex min-h-[clamp(2.25rem,5.2dvh,3rem)] items-center gap-3 rounded-2xl px-3 py-0.5 text-base transition-colors ${
+                    title={compact ? item.label : undefined}
+                    className={`flex min-h-[clamp(2.25rem,5.2dvh,3rem)] items-center gap-3 rounded-2xl py-0.5 text-base transition-colors ${
+                      compact ? "justify-center px-0" : "px-3"
+                    } ${
                       active
                         ? "bg-brand font-semibold text-white shadow-[0_10px_22px_rgba(179,3,3,0.3)]"
                         : "font-medium text-slate-200 hover:bg-white/5 hover:text-white"
@@ -139,7 +149,7 @@ export function Sidebar({
                     >
                       <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                     </span>
-                    <span className="flex-1 truncate font-medium">{item.label}</span>
+                    <span className={compact ? "sr-only" : "flex-1 truncate font-medium"}>{item.label}</span>
                   </Link>
                 );
               })}
@@ -147,19 +157,9 @@ export function Sidebar({
           </div>
         ))}
 
-        <RecentItems items={recentItems} />
+        {compact ? null : <RecentItems items={recentItems} />}
       </nav>
 
-      {/* Footer */}
-      <div className="space-y-1 border-t border-white/10 p-3">
-        <button
-          onClick={handleLogout}
-          className="flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
-        >
-          <LogOut size={16} className="shrink-0" aria-hidden="true" />
-          Cerrar sesión
-        </button>
-      </div>
     </div>
   );
 
@@ -167,11 +167,13 @@ export function Sidebar({
     <>
       {/* Desktop sidebar */}
       <aside
-        className="hidden h-screen w-[280px] shrink-0 flex-col bg-navy md:flex"
+        className={`hidden h-screen shrink-0 flex-col overflow-hidden bg-navy transition-[width] duration-200 md:flex ${
+          collapsed ? "w-[76px]" : "w-[280px]"
+        }`}
         style={{ position: "sticky", top: 0, alignSelf: "start", height: "100dvh" }}
         aria-label="Navegación principal"
       >
-        {content}
+        {renderContent(collapsed)}
       </aside>
 
       {/* Mobile drawer */}
@@ -204,7 +206,7 @@ export function Sidebar({
               >
                 <X size={18} />
               </button>
-              {content}
+              {renderContent(false)}
             </motion.aside>
           </>
         )}

@@ -7,7 +7,6 @@ import { listAuditLog, type AuditLogPage, type ListAuditFilters } from "@/lib/au
 import { listUsers } from "@/lib/users";
 import type { ListUsersQuery } from "@/lib/users-input";
 
-import { LogoutButton } from "../_components/logout-button";
 
 import { resolveAdminAccess } from "./admin-access";
 import {
@@ -77,7 +76,7 @@ export async function AdminPage(deps: AdminPageDeps = {}): Promise<ReactElement>
 
   const overview = await loadOverview(deps);
 
-  return renderAdminView({ user: viewUser, role: user?.role, actions: <LogoutButton />, overview });
+  return renderAdminView({ user: viewUser, role: user?.role, overview });
 }
 
 export default AdminPage;

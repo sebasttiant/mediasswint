@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { UserRole } from "@/lib/auth-edge";
 
 import { PageHeader, type PageHeaderVariant } from "../ui/page-header";
 import { CommandPalette } from "./command-palette";
 import { Sidebar } from "./sidebar";
+import {
+  SIDEBAR_RAIL_STORAGE_KEY,
+  parseRailPreference,
+  serializeRailPreference,
+} from "./sidebar-rail";
 import { Topbar } from "./topbar";
 import { useCommandPalette } from "./use-command-palette";
 import { useRecentItems } from "./use-recent-items";
@@ -41,6 +46,26 @@ export function AppShell({
   const { items: recentItems } = useRecentItems();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  const [railCollapsed, setRailCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRailCollapsed(parseRailPreference(localStorage.getItem(SIDEBAR_RAIL_STORAGE_KEY)));
+    } catch {
+      /* storage unavailable: keep the expanded default */
+    }
+  }, []);
+
+  function toggleRail() {
+    const next = !railCollapsed;
+    setRailCollapsed(next);
+    try {
+      localStorage.setItem(SIDEBAR_RAIL_STORAGE_KEY, serializeRailPreference(next));
+    } catch {
+      /* the layout still changes for this page */
+    }
+  }
 
   return (
     <div className="flex min-h-dvh bg-transparent">
@@ -54,10 +79,16 @@ export function AppShell({
         }}
         mobileOpen={mobileNavOpen}
         onMobileClose={closeMobileNav}
+        collapsed={railCollapsed}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar userLabel={userLabel} onMenuClick={() => setMobileNavOpen(true)} />
+        <Topbar
+          userLabel={userLabel}
+          onMenuClick={() => setMobileNavOpen(true)}
+          railCollapsed={railCollapsed}
+          onToggleRail={toggleRail}
+        />
 
         <main className="flex-1">
           <div className="mx-auto w-full max-w-[96rem] animate-[fade-rise_420ms_ease-out_both] space-y-8 px-4 py-6 sm:px-6 md:px-8 lg:px-10 xl:px-12">
