@@ -148,6 +148,33 @@ function sidesForFocus(focusSide: MpGuideSide | null | undefined): ReadonlyArray
   return ["right", "left"];
 }
 
+/**
+ * Every per-leg entry a clinician types, in template order: the paper stations
+ * (circumferences) and the adjacent distances between them. The figure only
+ * draws stations, so distances are reached through the strip, Enter and Tab.
+ */
+function resolveLegEntryKeys(
+  fields: ReadonlyArray<MpBermudaGuideField>,
+  sides: ReadonlyArray<"right" | "left">,
+): string[] {
+  const keys: string[] = [];
+  for (const field of fields) {
+    if (!isMeta(field.metadata)) continue;
+    const side = field.metadata.side;
+    if (side !== "right" && side !== "left") continue;
+    if (!sides.includes(side)) continue;
+    if (typeof field.metadata.markerId !== "string") continue;
+    const isStation =
+      field.metadata.kind === "circumference" && isPaperStation(field.metadata.stationId);
+    const isDistance =
+      field.metadata.kind === "distance" &&
+      typeof field.metadata.fromStationId === "string" &&
+      typeof field.metadata.toStationId === "string";
+    if (isStation || isDistance) keys.push(field.key);
+  }
+  return keys;
+}
+
 export function firstEmptyMpGuideFieldKey(
   fields: ReadonlyArray<MpBermudaGuideField>,
   valuesByKey: Record<string, string>,
@@ -159,11 +186,11 @@ export function firstEmptyMpGuideFieldKey(
     }
     return resolveSharedBodyFields(fields)[0]?.key ?? null;
   }
-  const slots = resolveCircSlots(fields, sidesForFocus(side));
-  for (const slot of slots) {
-    if (!(valuesByKey[slot.key] ?? "").trim()) return slot.key;
+  const keys = resolveLegEntryKeys(fields, sidesForFocus(side));
+  for (const key of keys) {
+    if (!(valuesByKey[key] ?? "").trim()) return key;
   }
-  return slots[0]?.key ?? null;
+  return keys[0] ?? null;
 }
 
 export function nextMpGuideFieldKey(
@@ -175,7 +202,7 @@ export function nextMpGuideFieldKey(
   const keys =
     side === "shared"
       ? resolveSharedBodyFields(fields).map((field) => field.key)
-      : resolveCircSlots(fields, sidesForFocus(side)).map((slot) => slot.key);
+      : resolveLegEntryKeys(fields, sidesForFocus(side));
   if (keys.length === 0) return null;
   const start = Math.max(0, keys.indexOf(currentKey));
   for (let offset = 1; offset <= keys.length; offset += 1) {
