@@ -8,7 +8,11 @@ import {
   softOutOfRangeMessage,
 } from "@/lib/measurement-range-hint";
 
-import { buildMpBermudaFields, buildMpBermudaFieldStripItems } from "../../measurements-ui";
+import {
+  buildMpBermudaFields,
+  buildMpBermudaFieldStripItems,
+  type MpBermudaFieldStripItem,
+} from "../../measurements-ui";
 import { focusMpBermudaField, MpBermudaFieldStrip } from "./mp-bermuda-field-strip";
 import {
   firstEmptyMpGuideFieldKey,
@@ -35,8 +39,13 @@ type MpBermudaShellLayoutProps = {
 
 type ShellView = "legs" | "shared";
 
+/** Per-leg entry: a paper station (circumference) or an adjacent distance. */
+function isLegEntry(item: MpBermudaFieldStripItem): boolean {
+  return (item.side === "right" || item.side === "left") && (Boolean(item.station) || Boolean(item.endpoints));
+}
+
 const VIEW_TABS: ReadonlyArray<{ view: ShellView; label: string; hint: string }> = [
-  { view: "legs", label: "Formato", hint: "contornos de ambas piernas" },
+  { view: "legs", label: "Formato", hint: "medidas de ambas piernas" },
   { view: "shared", label: "Cuerpo", hint: "estatura · peso · tallas" },
 ];
 
@@ -76,8 +85,7 @@ export function MpBermudaShellLayout({
   const stripItems = useMemo(() => {
     const inView = allStripItems.filter((item) => {
       if (focusView === "shared") return item.side === "shared";
-      if (item.side !== "right" && item.side !== "left") return false;
-      return Boolean(item.station);
+      return isLegEntry(item);
     });
     // Keep errored fields mounted so save refusals stay visible/announced.
     const errored = allStripItems.filter(
@@ -185,15 +193,11 @@ export function MpBermudaShellLayout({
           const selected = tab.view === focusView;
           const count = allStripItems.filter((item) => {
             if (tab.view === "shared") return item.side === "shared" && isFilled(valuesByKey[item.key]);
-            return (
-              (item.side === "right" || item.side === "left") &&
-              Boolean(item.station) &&
-              isFilled(valuesByKey[item.key])
-            );
+            return isLegEntry(item) && isFilled(valuesByKey[item.key]);
           }).length;
           const total = allStripItems.filter((item) => {
             if (tab.view === "shared") return item.side === "shared";
-            return (item.side === "right" || item.side === "left") && Boolean(item.station);
+            return isLegEntry(item);
           }).length;
           return (
             <button

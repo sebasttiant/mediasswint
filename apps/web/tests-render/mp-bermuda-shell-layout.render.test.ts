@@ -102,6 +102,33 @@ describe("MP/Bermuda paper shell layout", () => {
     assert.match(markup, /<input[^>]*id="mp-field-mpRightKneeCircumference"/);
   });
 
+  it("gives every per-leg distance an enterable field in the Formato view", () => {
+    const markup = layout({ activeFieldKey: "mpRightKneeCircumference" });
+    const distanceKeys = buildMpBermudaTemplate()
+      .sections.flatMap((section) => section.fields)
+      .filter((field) => field.metadata.kind === "distance")
+      .map((field) => field.key);
+
+    assert.equal(distanceKeys.length, 24);
+    for (const key of distanceKeys) {
+      assert.ok(markup.includes(`id="${mpBermudaFieldInputId(key)}"`), `missing input for ${key}`);
+    }
+  });
+
+  it("covers all 55 required fields between the Formato and Cuerpo views", () => {
+    const legs = layout({ activeFieldKey: "mpRightKneeCircumference" });
+    const body = layout({ activeFieldKey: "mpHeight" });
+    const required = buildMpBermudaTemplate()
+      .sections.flatMap((section) => section.fields)
+      .map((field) => field.key);
+
+    assert.equal(required.length, 55);
+    const missing = required.filter(
+      (key) => !legs.includes(`id="${mpBermudaFieldInputId(key)}"`) && !body.includes(`id="${mpBermudaFieldInputId(key)}"`),
+    );
+    assert.deepEqual(missing, []);
+  });
+
   it("marks active and filled together on the paper cuadro", () => {
     const markup = layout({
       valuesByKey: { mpRightKneeCircumference: "38" },
