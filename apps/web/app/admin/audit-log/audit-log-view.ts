@@ -42,6 +42,19 @@ const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   DELETE: "Eliminación",
 };
 
+/** Entity types the audit log records, with the Spanish name staff actually reads. */
+export const AUDIT_ENTITY_OPTIONS = [
+  { value: "Patient", label: "Paciente" },
+  { value: "MeasurementSession", label: "Medición" },
+  { value: "CommercialOperation", label: "Operación" },
+  { value: "User", label: "Usuario" },
+] as const;
+
+/** Unknown types fall back to the raw value so nothing is ever hidden. */
+export function auditEntityLabel(entityType: string): string {
+  return AUDIT_ENTITY_OPTIONS.find((option) => option.value === entityType)?.label ?? entityType;
+}
+
 function isAuditAction(value: string): value is AuditAction {
   return (AUDIT_ACTIONS as readonly string[]).includes(value);
 }
@@ -130,6 +143,7 @@ export type AuditRowView = {
   actorLabel: string;
   actionLabel: string;
   entityType: string;
+  entityLabel: string;
   entityId: string;
   createdAt: string;
 };
@@ -150,6 +164,7 @@ export function buildAuditListViewModel(rows: AuditLogRow[]): AuditListViewModel
       actorLabel: row.user?.fullName ?? row.user?.email ?? row.userId ?? "Sistema",
       actionLabel: AUDIT_ACTION_LABELS[row.action] ?? row.action,
       entityType: row.entityType,
+      entityLabel: auditEntityLabel(row.entityType),
       entityId: row.entityId,
       createdAt: row.createdAt.toISOString(),
     })),
@@ -207,14 +222,19 @@ function buildFilterForm(formValues: AuditFormValues): ReactElement {
         },
         buildFilterField(
           "Tipo de entidad",
-          createElement("input", {
-            className: FILTER_INPUT_CLASS,
-            type: "text",
-            name: "entityType",
-            defaultValue: formValues.entityType,
-            placeholder: "Ej: Patient, User",
-            "aria-label": "Tipo de entidad",
-          }),
+          createElement(
+            "select",
+            {
+              className: FILTER_INPUT_CLASS,
+              name: "entityType",
+              defaultValue: formValues.entityType,
+              "aria-label": "Tipo de entidad",
+            },
+            createElement("option", { key: "", value: "" }, "Todas las entidades"),
+            AUDIT_ENTITY_OPTIONS.map((option) =>
+              createElement("option", { key: option.value, value: option.value }, option.label),
+            ),
+          ),
         ),
         buildFilterField(
           "ID de usuario",
@@ -321,7 +341,7 @@ function buildAuditCards(rows: AuditRowView[]): ReactElement {
               children: row.actionLabel,
             }),
           ),
-          buildAuditField("Entidad", row.entityType),
+          buildAuditField("Entidad", row.entityLabel),
           buildAuditField(
             "ID",
             createElement(
@@ -429,7 +449,7 @@ function buildList(viewModel: AuditListViewModel): ReactElement {
                     children: row.actionLabel,
                   }),
                 ),
-                createElement("td", { className: "px-5 py-4 text-slate-700" }, row.entityType),
+                createElement("td", { className: "px-5 py-4 text-slate-700" }, row.entityLabel),
                 createElement(
                   "td",
                   { className: "max-w-[280px] truncate px-5 py-4 font-mono text-xs text-slate-500" },

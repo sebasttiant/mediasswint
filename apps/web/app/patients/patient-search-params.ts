@@ -50,6 +50,7 @@ export function renderPatientsView({
     role: user.role,
     currentPath: "/patients",
     description: "Alta, búsqueda y ficha clínica.",
+    headerVariant: "band",
     kicker: "MEDIASSWINT · Pacientes",
     title: "Pacientes",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",

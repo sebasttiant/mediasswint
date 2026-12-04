@@ -97,13 +97,88 @@ describe("AdminPage route", () => {
     return { id: "admin-1", role: "ADMIN" as const, fullName: "Ada Lovelace" };
   }
 
+  const emptyAudit = async () => ({ rows: [], total: 0 });
+  const oneUser = async () => ({
+    ok: true as const,
+    value: [
+      {
+        id: "admin-1",
+        email: "ada@example.com",
+        fullName: "Ada Lovelace",
+        role: "ADMIN" as const,
+        isActive: true,
+        createdAt: new Date("2026-12-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+      },
+    ],
+  });
+
+  function overviewOf(view: ReactElement): unknown {
+    return (readAdminViewProps(view).children.props as { overview?: unknown }).overview;
+  }
+
   it("renders AppShell with the AdminDashboard for ADMIN users", async () => {
     const view = await AdminPage({
       readUser: async () => adminUser(),
+      listUsersFn: oneUser,
+      listAuditLogFn: emptyAudit,
     });
 
     assert.equal(view.type, AppShell);
     const props = readAdminViewProps(view);
     assert.equal(props.children.type, AdminDashboard);
+  });
+
+  it("hands the loaded users and audit summary to the dashboard", async () => {
+    const view = await AdminPage({
+      readUser: async () => adminUser(),
+      listUsersFn: oneUser,
+      listAuditLogFn: async () => ({ rows: [], total: 5 }),
+    });
+
+    const overview = overviewOf(view) as { totalUsers: number; adminUsers: number; auditTotal: number };
+    assert.equal(overview.totalUsers, 1);
+    assert.equal(overview.adminUsers, 1);
+    assert.equal(overview.auditTotal, 5);
+  });
+
+  it("still renders the panel, with a null overview, when the summary cannot be loaded", async () => {
+    const failing = await AdminPage({
+      readUser: async () => adminUser(),
+      listUsersFn: async () => {
+        throw new Error("database down");
+      },
+      listAuditLogFn: emptyAudit,
+    });
+    const notOk = await AdminPage({
+      readUser: async () => adminUser(),
+      listUsersFn: async () => ({ ok: false as const, error: "UNKNOWN" as const }),
+      listAuditLogFn: emptyAudit,
+    });
+
+    for (const view of [failing, notOk]) {
+      assert.equal(readAdminViewProps(view).children.type, AdminDashboard);
+      assert.equal(overviewOf(view), null);
+    }
+  });
+
+  it("does not load any summary data for users who are redirected", async () => {
+    let loaded = false;
+    const load = async () => {
+      loaded = true;
+      return emptyAudit();
+    };
+
+    await assert.rejects(
+      AdminPage({
+        readUser: async () => ({ id: "staff-1", role: "STAFF" as const, fullName: null }),
+        listUsersFn: async () => {
+          loaded = true;
+          return oneUser();
+        },
+        listAuditLogFn: load,
+      }),
+    );
+    assert.equal(loaded, false);
   });
 });

@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 
 import type { UserRole } from "@/lib/auth-edge";
 
-import { PageHeader } from "../ui/page-header";
+import { PageHeader, type PageHeaderVariant } from "../ui/page-header";
 import { CommandPalette } from "./command-palette";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -22,12 +22,15 @@ type AppShellProps = {
   role?: UserRole;
   /** Modules the signed-in user may open; omitted = profile defaults (see lib/access/policy.ts). */
   modules?: readonly string[];
+  /** `band` for data-heavy modules (Torre-style strip); `plain` keeps the default header. */
+  headerVariant?: PageHeaderVariant;
 };
 
 export function AppShell({
   actions,
   children,
   description,
+  headerVariant = "plain",
   kicker,
   role,
   modules,
@@ -58,7 +61,13 @@ export function AppShell({
 
         <main className="flex-1">
           <div className="mx-auto w-full max-w-[96rem] animate-[fade-rise_420ms_ease-out_both] space-y-8 px-4 py-6 sm:px-6 md:px-8 lg:px-10 xl:px-12">
-            <PageHeader title={title} subtitle={description} kicker={kicker} actions={actions} />
+            <PageHeader
+              title={title}
+              subtitle={description}
+              kicker={kicker}
+              actions={actions}
+              variant={headerVariant}
+            />
             {children}
           </div>
         </main>
