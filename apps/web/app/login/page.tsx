@@ -77,7 +77,7 @@ export default function LoginPage() {
           <div className="flex flex-col items-start gap-6">
             <BrandLockup inverted variant="full" subtitle="Ofelia Villegas" />
             <div>
-              <h1 className="text-[28px] font-black leading-[1.1] tracking-tight sm:text-[34px]">
+              <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-[34px]">
                 Sistema interno de
                 <span className="block text-red-400">gestión de pacientes</span>
               </h1>
@@ -114,7 +114,7 @@ export default function LoginPage() {
             </div>
             <ThemeToggle />
           </div>
-          <h2 className="mt-3 text-[28px] font-black tracking-tight text-stone-900">Iniciar sesión</h2>
+          <h2 className="mt-3 text-[28px] font-extrabold tracking-tight text-stone-900">Iniciar sesión</h2>
           <p className="mt-2 text-[15px] text-stone-500">Ingresa con tu usuario asignado para continuar.</p>
 
           <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">

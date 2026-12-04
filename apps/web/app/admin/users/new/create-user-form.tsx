@@ -24,7 +24,7 @@ export function CreateUserForm() {
             <UserPlus size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-brand">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand">
               Acceso al panel administrativo
             </p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Nuevo Usuario</h2>

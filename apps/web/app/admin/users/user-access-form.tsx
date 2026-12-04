@@ -132,7 +132,7 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
             >
               <Lock size={14} aria-hidden="true" />
               {MODULE_LABELS[id]}
-              <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-emerald-700">siempre</span>
+              <span className="ml-auto text-[11px] font-bold uppercase tracking-wide text-emerald-700">siempre</span>
             </li>
           ))}
           {TOGGLEABLE_MODULES.map((id) => {
@@ -189,7 +189,7 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
                   />
                   <span className="min-w-0">
                     {PERMISSION_LABELS[permission]}
-                    <span className="block text-[11px] font-medium text-slate-500">
+                    <span className="block text-xs font-medium text-slate-500">
                       {MODULE_LABELS[PERMISSION_MODULE[permission]]}
                       {!moduleOn ? " · módulo apagado" : ""}
                     </span>

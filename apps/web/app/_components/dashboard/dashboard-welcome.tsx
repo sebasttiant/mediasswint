@@ -47,7 +47,7 @@ export function DashboardWelcome({ userName, modules }: DashboardWelcomeProps) {
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-300">
             {dateLabel ? `Hoy · ${dateLabel}` : "Hoy"}
           </p>
-          <h2 className="mt-3 text-[2rem] font-black leading-[1.1] tracking-tight sm:text-[2.5rem]">
+          <h2 className="mt-3 text-[2rem] font-extrabold leading-[1.1] tracking-tight sm:text-[2.5rem]">
             Hola, {greetingName}
           </h2>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-stone-400">

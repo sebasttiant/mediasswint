@@ -435,7 +435,7 @@ function MovementDetailTable({ movements }: { movements: PaymentMovementDetail[]
       <table className="min-w-[48rem] w-full border-collapse text-xs sm:text-sm">
         <caption className="sr-only">Detalle de movimientos por paciente, método y monto</caption>
         <thead>
-          <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
             <th scope="col" className="px-3 py-2">Fecha</th>
             <th scope="col" className="px-3 py-2">Paciente</th>
             <th scope="col" className="px-3 py-2">Método</th>
@@ -471,7 +471,7 @@ function CashboxLegend() {
     { label: "Venta neta efectivo", color: CASHBOX_COLORS.ventaNetaEfectivo },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-500">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
       {items.map((item) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">
           <span
@@ -534,7 +534,7 @@ function CashboxReconciliationSummary({
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-700">{formatDate(row.date)}</h3>
                 {row.date === today && (
-                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">
                     Hoy
                   </span>
                 )}
@@ -546,7 +546,7 @@ function CashboxReconciliationSummary({
                   "Diferencia pendiente"
                 ) : (
                   <>
-                    <span className="text-[11px] font-semibold uppercase tracking-wide">
+                    <span className="text-xs font-semibold uppercase tracking-wide">
                       {diferenciaLabel(row.diferencia)}
                     </span>
                     <span className="tabular-nums">{formatCurrency(row.diferencia)}</span>
@@ -619,7 +619,7 @@ function ChainCell({
             : "border-slate-200 bg-white"
       }`}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       {isPending ? (
         <p className="mt-1 text-sm font-semibold text-slate-400">Pendiente</p>
       ) : (
@@ -669,7 +669,7 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
               <th
                 scope="col"
                 rowSpan={2}
-                className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left align-bottom text-[11px] font-bold uppercase tracking-wide text-slate-500 shadow-[1px_0_0_0_rgba(226,232,240,1)]"
+                className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left align-bottom text-xs font-bold uppercase tracking-wide text-slate-500 shadow-[1px_0_0_0_rgba(226,232,240,1)]"
               >
                 Fecha
               </th>
@@ -678,7 +678,7 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
                   key={group.label}
                   scope="colgroup"
                   colSpan={group.span}
-                  className={`border-l border-white px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide ${
+                  className={`border-l border-white px-3 py-2 text-center text-xs font-bold uppercase tracking-wide ${
                     group.bg ? "text-slate-700" : "bg-slate-100 text-slate-600"
                   }`}
                   style={group.bg ? { backgroundColor: uiBg(group.bg) } : undefined}
@@ -692,7 +692,7 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
                 <th
                   key={header.key}
                   scope="col"
-                  className="whitespace-nowrap border-l border-white/70 px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-600"
+                  className="whitespace-nowrap border-l border-white/70 px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-600"
                   style={header.bg ? { backgroundColor: uiBg(header.bg) } : undefined}
                 >
                   {header.label}
@@ -700,7 +700,7 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
               ))}
               <th
                 scope="col"
-                className="whitespace-nowrap border-l border-slate-200 bg-slate-100 px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-600"
+                className="whitespace-nowrap border-l border-slate-200 bg-slate-100 px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-600"
               >
                 Diferencia
               </th>
@@ -772,7 +772,7 @@ function ExpensesAuditSection({ expenses }: { expenses: ExpenseDetail[] }) {
           <table className="min-w-[40rem] w-full border-collapse text-xs sm:text-sm">
             <caption className="sr-only">Detalle de egresos por fecha, concepto y monto</caption>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
                 <th scope="col" className="px-3 py-2">Fecha</th>
                 <th scope="col" className="px-3 py-2">Concepto</th>
                 <th scope="col" className="px-3 py-2 text-right">Monto</th>

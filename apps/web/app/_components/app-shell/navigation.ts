@@ -1,13 +1,13 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
-  Briefcase,
-  Home,
+  ClipboardList,
   LayoutDashboard,
+  Ruler,
   ScrollText,
-  ShieldCheck,
-  Stethoscope,
-  Users,
+  Settings2,
+  UserCog,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 
@@ -47,7 +47,7 @@ export const APP_SHELL_NAVIGATION: AppShellNavItem[] = [
     href: "/",
     description: "Resumen operativo y accesos rápidos",
     dashboardHref: "/",
-    icon: Home,
+    icon: LayoutDashboard,
   },
   {
     key: "help",
@@ -63,7 +63,7 @@ export const APP_SHELL_NAVIGATION: AppShellNavItem[] = [
     href: "/patients",
     description: "Alta, búsqueda y ficha clínica",
     dashboardHref: "/",
-    icon: Users,
+    icon: UsersRound,
     children: [
       { label: "Buscar o crear paciente", href: "/patients", description: "Abrir el listado clínico" },
       { label: "Ficha del paciente", href: "/patients", description: "Seleccionar un paciente para continuar" },
@@ -75,7 +75,7 @@ export const APP_SHELL_NAVIGATION: AppShellNavItem[] = [
     href: "/patients",
     description: "Toma, borradores y consulta de medidas",
     dashboardHref: "/",
-    icon: Stethoscope,
+    icon: Ruler,
     children: [
       { label: "Iniciar medición", href: "/patients", description: "Elegir paciente antes de medir" },
       { label: "Continuar borrador", href: "/patients", description: "Abrir paciente con mediciones pendientes" },
@@ -87,7 +87,7 @@ export const APP_SHELL_NAVIGATION: AppShellNavItem[] = [
     href: "/operations",
     description: "Presupuestos, producción y entregas",
     dashboardHref: "/",
-    icon: Briefcase,
+    icon: ClipboardList,
     children: [
       { label: "Cola operativa", href: "/operations", description: "Ver saldos y producción pendientes" },
       { label: "Crear operación", href: "/patients", description: "Elegir paciente antes de presupuestar" },
@@ -115,7 +115,7 @@ export const ADMIN_NAVIGATION: AppShellNavItem[] = [
     href: "/admin",
     description: "Accesos administrativos",
     dashboardHref: "/",
-    icon: LayoutDashboard,
+    icon: Settings2,
   },
   {
     key: "admin-users",
@@ -123,7 +123,7 @@ export const ADMIN_NAVIGATION: AppShellNavItem[] = [
     href: "/admin/users",
     description: "Gestión de cuentas y roles",
     dashboardHref: "/",
-    icon: ShieldCheck,
+    icon: UserCog,
   },
   {
     key: "admin-audit",

@@ -79,7 +79,7 @@ export function Topbar({ userLabel, onMenuClick }: TopbarProps) {
           <div className="flex items-center gap-3 pl-1">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold leading-tight text-slate-800">{displayName(userLabel)}</p>
-              <p className="text-[11px] font-medium leading-tight text-slate-400">Panel interno</p>
+              <p className="text-xs font-medium leading-tight text-slate-500">Panel interno</p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-strong text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.28)] ring-2 ring-white">
               {initialOf(userLabel)}

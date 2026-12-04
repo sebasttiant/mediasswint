@@ -14,7 +14,7 @@ export function RecentItems({ items }: RecentItemsProps) {
 
   return (
     <div className="mt-5">
-      <p className="flex items-center gap-1.5 px-3 pb-2 text-[10px] font-black uppercase tracking-widest text-white/45">
+      <p className="flex items-center gap-1.5 px-3 pb-2 text-[11px] font-extrabold uppercase tracking-widest text-white/45">
         <Clock size={10} />
         Recientes
       </p>
