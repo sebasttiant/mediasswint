@@ -59,12 +59,12 @@ export function ProgressFooter({
           </p>
         </div>
 
-        <div className="flex w-full flex-row gap-2 lg:w-auto lg:flex-row lg:justify-end lg:gap-3">
+        <div className="flex w-full flex-col gap-2 min-[420px]:flex-row lg:w-auto lg:justify-end lg:gap-3">
           <button
             type="button"
             disabled={saving}
             onClick={onSaveDraft}
-            className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 lg:w-auto"
+            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 min-[420px]:w-auto lg:w-auto"
           >
             <Save className="w-4 h-4" />
             <span className="hidden sm:inline">Guardar borrador</span>

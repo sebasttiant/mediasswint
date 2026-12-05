@@ -78,7 +78,7 @@ export function Sidebar({
   }, [mobileOpen, onMobileClose]);
 
   const renderContent = (compact: boolean) => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       {/* Brand: the wide logo cannot fit the icon rail, so it is shown only when expanded */}
       {compact ? null : (
         <div className="border-b border-white/10 px-5 py-[clamp(0.5rem,2.2dvh,1.25rem)]">
@@ -111,7 +111,7 @@ export function Sidebar({
       {/* Navigation */}
       <nav
         aria-label="Módulos"
-        className="flex-1 overflow-y-auto px-2 py-[clamp(0.25rem,1.6dvh,1rem)] [scrollbar-color:rgba(255,255,255,0.22)_transparent] [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]"
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-[clamp(0.25rem,1.6dvh,1rem)] [scrollbar-color:rgba(255,255,255,0.22)_transparent] [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]"
       >
         {navGroups.map((group) => (
           <div key={group.label} className="mb-[clamp(0.5rem,2.2dvh,1.5rem)] last:mb-0">

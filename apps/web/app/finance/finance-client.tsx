@@ -13,6 +13,7 @@ import {
   type ExpenseDetail,
   type PaymentMovementDetail,
 } from "@/lib/cashbox";
+import { summarizeCashboxHeadline } from "@/lib/finance-report";
 import {
   BANK_LABELS,
   INCOME_TYPE_LABELS,
@@ -150,6 +151,7 @@ export function FinanceClient({
         </p>
       ) : (
         <>
+          <CashboxRangeTotalsStrip rows={rows} range={range} />
           {/* Executive read first: the cash reconciliation is the headline of the screen. */}
           <CashboxReconciliationSummary rows={rows} today={today} countsByDay={countsByDay} />
           <CashboxDetailTable rows={rows} />
@@ -497,6 +499,64 @@ function diferenciaBadgeClass(value: number | null): string {
 }
 
 // Primary cashbox view: surface the daily CASH reconciliation up front so operators
+function CashboxRangeTotalsStrip({
+  rows,
+  range,
+}: {
+  rows: DailyCashboxRow[];
+  range: { from: string; to: string };
+}) {
+  const headline = summarizeCashboxHeadline(rows);
+  const tiles: ReadonlyArray<{ label: string; value: string; hint?: string; strong?: boolean }> = [
+    { label: "Venta bruta", value: formatCurrency(headline.ventaBruta), hint: "Efectivo esperado" },
+    { label: "Egresos", value: formatCurrency(headline.egresos) },
+    { label: "Venta neta", value: formatCurrency(headline.ventaNetaEfectivo), strong: true },
+    { label: "Bancos", value: formatCurrency(headline.totalBancos), hint: "Fuera de la diferencia" },
+    {
+      label: "Diferencia",
+      value: headline.diferencia === null ? "Pendiente" : formatCurrency(headline.diferencia),
+      strong: true,
+      hint: headline.diferencia === null ? "Falta real contado en algún día" : undefined,
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Totales del rango"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+    >
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Totales del rango</h2>
+          <p className="text-xs text-slate-500">
+            {formatDate(range.from)} – {formatDate(range.to)}
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {tiles.map((tile) => (
+          <div
+            key={tile.label}
+            className={`rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 ${
+              tile.strong ? "ring-1 ring-brand/15" : ""
+            }`}
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tile.label}</p>
+            <p
+              className={`mt-1 text-lg font-bold tabular-nums sm:text-xl ${
+                tile.strong ? "text-slate-900" : "text-slate-800"
+              }`}
+            >
+              {tile.value}
+            </p>
+            {tile.hint ? <p className="mt-1 text-[11px] text-slate-400">{tile.hint}</p> : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // do not depend on a wide spreadsheet-style table to read the figures that matter:
 // net cash, counted cash and the difference.
 //
@@ -662,6 +722,7 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
         </div>
       </div>
 
+      <p className="mb-2 text-[11px] text-slate-400 sm:hidden">Deslizá horizontalmente para ver todas las columnas.</p>
       <div className="overflow-x-auto">
         <table className="min-w-[72rem] w-full border-collapse text-right text-xs sm:text-sm">
           <caption className="sr-only">Detalle completo de caja diaria por método y conciliación</caption>

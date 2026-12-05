@@ -183,7 +183,7 @@ export default function PatientsClient({ initialQuery = "" }: PatientsClientProp
   ];
 
   return (
-    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
       {/* Patient list — primary work surface, full readable width */}
       <Card className="order-1 min-w-0">
         <CardHeader
@@ -269,7 +269,7 @@ export default function PatientsClient({ initialQuery = "" }: PatientsClientProp
             </Field>
 
             {/* 2. Sexo | Tipo de documento */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <Field label="Sexo">
                 <select
                   value={form.sex}
@@ -302,7 +302,7 @@ export default function PatientsClient({ initialQuery = "" }: PatientsClientProp
             </div>
 
             {/* 3. Número de documento | Fecha de nacimiento */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <Field label="Número de documento" icon={<Hash className="h-4 w-4" />}>
                 <input
                   placeholder="Ej: 10203040"
@@ -329,7 +329,7 @@ export default function PatientsClient({ initialQuery = "" }: PatientsClientProp
             </div>
 
             {/* 4. Edad | Teléfono */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <Field label="Edad (si no tiene fecha exacta)">
                 <input
                   type="number"
@@ -357,7 +357,7 @@ export default function PatientsClient({ initialQuery = "" }: PatientsClientProp
             </div>
 
             {/* 5. Email | Entidad de salud */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <Field label="Email" icon={<Mail className="h-4 w-4" />}>
                 <input
                   placeholder="Ej: paciente@email.com"
