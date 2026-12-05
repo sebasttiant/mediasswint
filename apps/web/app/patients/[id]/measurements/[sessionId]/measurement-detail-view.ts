@@ -65,6 +65,7 @@ export function renderMeasurementDetailView({
     currentPath: `/patients/${patient.id}/measurements/${measurement.id}`,
     description: `${patient.fullName} · ${buildMeasurementDetailNotice()}`,
     kicker: MEASUREMENT_DETAIL_VIEW_KICKER,
+    headerVariant: "band",
     title: "Detalle de medición",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",
     children,

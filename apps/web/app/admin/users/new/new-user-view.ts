@@ -22,6 +22,7 @@ export function renderNewUserView({
     currentPath: "/admin/users/new",
     description: "Crear una cuenta y asignar su rol.",
     kicker: "MEDIASSWINT · Usuarios",
+    headerVariant: "band",
     title: "Nuevo usuario",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",
     children: createElement(CreateUserFormComponent),

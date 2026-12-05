@@ -18,7 +18,7 @@ Test runner: `pnpm --filter @mediasswint/web test:unit` and `pnpm --filter @medi
 ## Tasks
 
 - T1 [S1,S3,S4,S5,S6] — `PageHeader` `band` variant + `AppShell` `headerVariant` prop + pilot on Pacientes and Caja + render test — route: inline — status: done — evidence: `page-header-band.render.test.ts` 2/2 RED then GREEN; full render suite 74/74; `tsc` clean; eslint clean on changed files; not yet checked in a browser
-- T2 [S2] — Roll out band to remaining AppShell modules after pilot review — route: inline — status: pending
+- T2 [S2] — Roll out band to remaining AppShell modules after pilot review — route: inline — status: done — continued in odd/tasks/ui-general-polish.md (Help, Admin*, measurement detail; Dashboard stays welcome-only)
 - T3 [S7] — Sidebar icon-rail decision and overflow at ~600px height — route: inline — status: pending (needs user decision)
 
 ## Log
@@ -27,3 +27,5 @@ Test runner: `pnpm --filter @mediasswint/web test:unit` and `pnpm --filter @medi
 - L2: 2026-12-04 — Viability verdict: viable. Same stack (Next 16.4.6, Tailwind 4.3.5). One `PageHeader` feeds 11 AppShell pages. Dashboard already has a dark welcome block as precedent. Saved to Engram topic `ux/zerodesk-hero-port-plan`.
 - L4: 2026-12-04 — Side fix requested by user ("arreglemos ... el boton ... mediciones en el modulo de gestion"). The Gestión dashboard's "Ir a paciente y medir" linked to `/patients` and never started a measurement. Fixed in commit `cec57b7` with a patient picker (user chose: search patient, then go straight to their new measurement). The `QuickActions` card in `app/_components/dashboard/quick-actions.tsx` is not rendered by the dashboard (only in `ux-preview`); left untouched.
 - L3: 2026-12-04 — Routed inline: small, understood change (one component variant plus two call sites). Uncommitted admin and sidebar work from the previous session stays in the working tree and is not part of this task's commits.
+
+- L5: 2026-12-05 — T2 completed via ui-general-polish (user: "si y mejora 100% eso y optimiza").
