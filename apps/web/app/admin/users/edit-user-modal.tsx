@@ -106,7 +106,7 @@ export function EditUserModal({
       title="Editar usuario"
       eyebrow={isCurrentUser ? "Tu cuenta" : "Gestión de acceso"}
       description={user?.email}
-      className="max-w-2xl"
+      className="max-w-4xl"
     >
       {user ? (
         <div className="space-y-4">

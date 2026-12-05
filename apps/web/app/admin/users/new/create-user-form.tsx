@@ -17,7 +17,7 @@ export function CreateUserForm() {
   const [state, formAction, isPending] = useActionState(createUserAction, INITIAL_CREATE_USER_STATE);
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-4xl">
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-start gap-3 border-b border-slate-100 px-6 pb-5 pt-6">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
