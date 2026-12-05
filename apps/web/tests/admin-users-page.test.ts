@@ -109,7 +109,7 @@ describe("renderUsersView composition", () => {
     assert.equal(view.type, AppShell);
     const props = readViewProps(view);
     assert.equal(props.currentPath, "/admin/users");
-    assert.equal(props.kicker, "MEDIASSWINT · Usuarios");
+    assert.equal(props.kicker, "MEDIASSWINT · Administración");
     assert.equal(props.title, "Usuarios");
     assert.equal(props.userLabel, "Bienvenido, Ada Lovelace");
     assert.equal(props.children.type, UsersClient);
