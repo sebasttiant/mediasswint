@@ -3,7 +3,16 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { AlertTriangle, KeyRound, Lock, Mail, ShieldCheck, User } from "lucide-react";
 
-import { ACCESS_PROFILES, type AccessProfileId } from "@/lib/access/profiles";
+import {
+  PERMISSION_MODULE,
+  TOGGLEABLE_MODULES,
+  resolveEffectiveAccess,
+  type AccessModuleId,
+  type AccessPermission,
+} from "@/lib/access/policy";
+import { ACCESS_PROFILES, applyAccessProfile, type AccessProfileId } from "@/lib/access/profiles";
+
+import { ModuleAccessChecklist } from "../module-access-checklist";
 
 import { errorFor, type CreateUserFormState } from "./create-user-state";
 
@@ -13,7 +22,7 @@ const ROLE_OPTIONS = [
 ] as const;
 
 const ROLE_HELP_TEXT =
-  "Administrador total puede gestionar usuarios, auditoría y el panel administrativo. Staff operativo puede trabajar con pacientes, mediciones, operaciones y caja, sin gestionar usuarios.";
+  "Administrador total puede gestionar usuarios, auditoría y el panel administrativo. Staff operativo solo entra a los módulos y acciones que marques abajo.";
 
 const FIELD_BASE =
   "h-11 w-full rounded-xl border bg-white pl-11 pr-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:ring-2 disabled:opacity-60";
@@ -55,6 +64,27 @@ function IconedField({ id, label, icon: Icon, error, children }: IconedFieldProp
   );
 }
 
+function accessFromProfile(profileId: AccessProfileId): {
+  modules: AccessModuleId[];
+  permissions: AccessPermission[];
+} {
+  const applied = applyAccessProfile(profileId);
+  if (applied.role === "ADMIN") {
+    return { modules: [], permissions: [] };
+  }
+  if (applied.modules === null && applied.permissions === null) {
+    const defaults = resolveEffectiveAccess("STAFF", null, null);
+    return {
+      modules: defaults.modules.filter((id) => TOGGLEABLE_MODULES.includes(id)),
+      permissions: [...defaults.permissions],
+    };
+  }
+  return {
+    modules: (applied.modules ?? []).filter((id): id is AccessModuleId => TOGGLEABLE_MODULES.includes(id)),
+    permissions: [...(applied.permissions ?? [])],
+  };
+}
+
 /**
  * Shared presentational fields for the create-user flow. Reused by the in-list
  * modal and the standalone /admin/users/new page so both look identical and
@@ -71,6 +101,31 @@ export function CreateUserFields({
   const formError = errorFor(state, "form");
   const [profileId, setProfileId] = useState<AccessProfileId>("edicion");
   const selected = ACCESS_PROFILES.find((profile) => profile.id === profileId) ?? ACCESS_PROFILES[1]!;
+  const [modules, setModules] = useState<AccessModuleId[]>(() => accessFromProfile("edicion").modules);
+  const [permissions, setPermissions] = useState<AccessPermission[]>(
+    () => accessFromProfile("edicion").permissions,
+  );
+
+  function selectProfile(id: AccessProfileId) {
+    setProfileId(id);
+    const next = accessFromProfile(id);
+    setModules(next.modules);
+    setPermissions(next.permissions);
+  }
+
+  function toggleModule(id: AccessModuleId) {
+    const turningOff = modules.includes(id);
+    setModules(turningOff ? modules.filter((entry) => entry !== id) : [...modules, id]);
+    if (turningOff) {
+      setPermissions(permissions.filter((perm) => PERMISSION_MODULE[perm] !== id));
+    }
+  }
+
+  function togglePermission(permission: AccessPermission) {
+    setPermissions((current) =>
+      current.includes(permission) ? current.filter((entry) => entry !== permission) : [...current, permission],
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -85,7 +140,7 @@ export function CreateUserFields({
       ) : null}
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Perfil sugerido</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Perfil sugerido</p>
         <input type="hidden" name="profile" value={profileId} />
         <div className="grid gap-2 sm:grid-cols-3">
           {ACCESS_PROFILES.map((profile) => {
@@ -95,17 +150,15 @@ export function CreateUserFields({
                 key={profile.id}
                 type="button"
                 disabled={isPending}
-                onClick={() => setProfileId(profile.id)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                onClick={() => selectProfile(profile.id)}
+                className={`min-h-14 rounded-xl border px-3.5 py-3 text-left transition-colors ${
                   active
                     ? "border-brand/40 bg-brand/5 ring-1 ring-brand/20"
                     : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
                 <span className="block text-sm font-bold text-slate-900">{profile.label}</span>
-                <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500">
-                  {profile.description}
-                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{profile.description}</span>
               </button>
             );
           })}
@@ -207,7 +260,7 @@ export function CreateUserFields({
         <p id="create-user-role-help" className="text-xs leading-relaxed text-slate-500">
           {ROLE_HELP_TEXT} El perfil <strong className="font-semibold text-slate-600">{selected.label}</strong> fija
           este rol
-          {selected.id === "lectura" ? " y deja los módulos en solo lectura." : "."}
+          {selected.id === "admin" ? "." : " y podés ajustar los checks abajo."}
         </p>
         {errorFor(state, "role") ? (
           <p role="alert" className="text-xs font-medium text-red-600">
@@ -215,6 +268,24 @@ export function CreateUserFields({
           </p>
         ) : null}
       </div>
+
+      {selected.role === "STAFF" ? (
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 sm:p-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
+            Acceso al menú y acciones
+          </p>
+          <p className="text-xs font-medium text-slate-600">
+            Solo lo marcado tiene acceso. Lo desmarcado no aparece en el menú ni se puede usar.
+          </p>
+          <ModuleAccessChecklist
+            modules={modules}
+            permissions={permissions}
+            disabled={isPending}
+            onToggleModule={toggleModule}
+            onTogglePermission={togglePermission}
+          />
+        </div>
+      ) : null}
 
       <button
         type="submit"

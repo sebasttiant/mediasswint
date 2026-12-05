@@ -15,15 +15,15 @@ import {
 } from "@/lib/access/profiles";
 
 describe("ACCESS_PROFILES catalog", () => {
-  it("exposes Lectura, Edición and Admin in that order", () => {
+  it("exposes Consulta, Edición and Admin in that order", () => {
     assert.deepEqual(
       ACCESS_PROFILES.map((profile) => profile.id),
-      ["lectura", "edicion", "admin"],
+      ["consulta", "edicion", "admin"],
     );
   });
 
-  it("never grants the admin module through Lectura or Edición", () => {
-    for (const id of ["lectura", "edicion"] as const) {
+  it("never grants the admin module through Consulta or Edición", () => {
+    for (const id of ["consulta", "edicion"] as const) {
       const applied = applyAccessProfile(id);
       const effective = resolveEffectiveAccess(applied.role, applied.modules, applied.permissions);
       assert.equal(applied.role, "STAFF");
@@ -31,8 +31,8 @@ describe("ACCESS_PROFILES catalog", () => {
     }
   });
 
-  it("Lectura keeps toggleable modules visible and strips every write permission", () => {
-    const applied = applyAccessProfile("lectura");
+  it("Consulta keeps toggleable modules visible and strips every write permission", () => {
+    const applied = applyAccessProfile("consulta");
     const effective = resolveEffectiveAccess(applied.role, applied.modules, applied.permissions);
     for (const id of TOGGLEABLE_MODULES) {
       assert.ok(effective.modules.includes(id), `missing module ${id}`);
@@ -40,11 +40,10 @@ describe("ACCESS_PROFILES catalog", () => {
     assert.equal(effective.permissions.length, 0);
   });
 
-  it("Edición matches current STAFF defaults (all toggleable modules and writes)", () => {
+  it("Edición grants every toggleable module and write permission", () => {
     const applied = applyAccessProfile("edicion");
     const effective = resolveEffectiveAccess(applied.role, applied.modules, applied.permissions);
-    assert.equal(applied.modules, null);
-    assert.equal(applied.permissions, null);
+    assert.deepEqual(applied.modules, [...TOGGLEABLE_MODULES]);
     assert.equal(effective.permissions.length, EDICION_PERMISSION_COUNT);
     assert.equal(effective.permissions.length, ALL_PERMISSIONS.length);
   });
@@ -59,16 +58,24 @@ describe("ACCESS_PROFILES catalog", () => {
 });
 
 describe("suggestAccessProfileId", () => {
-  it("suggests admin / edicion / lectura from stored shape", () => {
+  it("suggests admin / edicion / consulta from stored shape", () => {
     assert.equal(suggestAccessProfileId({ role: "ADMIN", modules: null, permissions: null }), "admin");
     assert.equal(suggestAccessProfileId({ role: "STAFF", modules: null, permissions: null }), "edicion");
     assert.equal(
       suggestAccessProfileId({
         role: "STAFF",
         modules: [...TOGGLEABLE_MODULES],
+        permissions: [...ALL_PERMISSIONS],
+      }),
+      "edicion",
+    );
+    assert.equal(
+      suggestAccessProfileId({
+        role: "STAFF",
+        modules: [...TOGGLEABLE_MODULES],
         permissions: [],
       }),
-      "lectura",
+      "consulta",
     );
   });
 
