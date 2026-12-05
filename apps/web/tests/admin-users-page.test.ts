@@ -46,7 +46,7 @@ describe("buildUsersListViewModel", () => {
 
     assert.equal(viewModel.kind, "empty");
     if (viewModel.kind === "empty") {
-      assert.equal(viewModel.message, "Todavía no hay usuarios cargados.");
+      assert.equal(viewModel.message, "Sin usuarios.");
     }
   });
 

@@ -37,7 +37,7 @@ export const ACCESS_PROFILES: readonly AccessProfileDefinition[] = [
   {
     id: "consulta",
     label: "Consulta",
-    description: "Ve pacientes, operaciones y caja. Sin editar ni exportar.",
+    description: "Solo lectura",
     role: "STAFF",
     modules: [...TOGGLEABLE_MODULES],
     permissions: [],
@@ -45,7 +45,7 @@ export const ACCESS_PROFILES: readonly AccessProfileDefinition[] = [
   {
     id: "edicion",
     label: "Edición",
-    description: "Opera con escritura en pacientes, mediciones, operaciones y caja.",
+    description: "Lectura y escritura",
     role: "STAFF",
     modules: [...TOGGLEABLE_MODULES],
     permissions: [...ALL_PERMISSIONS],
@@ -53,7 +53,7 @@ export const ACCESS_PROFILES: readonly AccessProfileDefinition[] = [
   {
     id: "admin",
     label: "Admin",
-    description: "Control total: usuarios, auditoría y todos los módulos.",
+    description: "Todo el sistema",
     role: "ADMIN",
     modules: null,
     permissions: null,

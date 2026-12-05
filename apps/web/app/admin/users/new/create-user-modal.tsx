@@ -20,8 +20,6 @@ export function CreateUserModal({ open, onClose }: { open: boolean; onClose: () 
       open={open}
       onClose={onClose}
       title="Nuevo usuario"
-      eyebrow="Administración"
-      description="Elegí un perfil y, si hace falta, afiná el acceso."
       className="max-w-4xl"
     >
       <form action={formAction} aria-label="Crear usuario">

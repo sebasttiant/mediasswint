@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ALWAYS_ON_MODULES,
   MODULE_LABELS,
   PERMISSION_LABELS,
   PERMISSION_MODULE,
@@ -37,9 +36,9 @@ export function ModuleAccessChecklist({
 }: ModuleAccessChecklistProps) {
   const compact = density === "compact";
   const row = compact
-    ? "flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors"
-    : "flex min-h-12 cursor-pointer select-none items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-semibold transition-colors";
-  const inputClass = compact ? "size-4 shrink-0 accent-brand" : "size-5 shrink-0 accent-brand";
+    ? "flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors"
+    : "flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors";
+  const inputClass = compact ? "size-4 shrink-0 accent-brand" : "size-[1.125rem] shrink-0 accent-brand";
 
   function rowTone(on: boolean, blocked = false) {
     if (compact) {
@@ -57,12 +56,7 @@ export function ModuleAccessChecklist({
   return (
     <div className={compact ? "space-y-4" : "space-y-4"}>
       <fieldset disabled={disabled} className="space-y-2">
-        <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-          Menú
-        </legend>
-        <p className="text-xs text-slate-500">
-          Siempre: {ALWAYS_ON_MODULES.map((id) => MODULE_LABELS[id]).join(" · ")}
-        </p>
+        <legend className="mb-1 text-sm font-semibold text-slate-700">Módulos</legend>
         <ul className={compact ? "grid gap-0.5 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-2"}>
           {TOGGLEABLE_MODULES.map((id) => {
             const on = modules.includes(id);
@@ -87,9 +81,7 @@ export function ModuleAccessChecklist({
       </fieldset>
 
       <fieldset disabled={disabled} className="space-y-2">
-        <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-          Acciones
-        </legend>
+        <legend className="mb-1 text-sm font-semibold text-slate-700">Acciones</legend>
         <ul className={compact ? "grid gap-0.5 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-2"}>
           {ALL_PERMISSIONS.map((permission) => {
             const moduleId = PERMISSION_MODULE[permission];
