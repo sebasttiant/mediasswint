@@ -536,6 +536,7 @@ export function renderAuditLogView({
     currentPath: "/admin/audit-log",
     description: "Historial de acciones administrativas.",
     kicker: "MEDIASSWINT · Auditoría",
+    headerVariant: "band",
     title: "Auditoría",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",
     children: createElement(

@@ -533,6 +533,7 @@ type MeasurementDetailAppShellProps = {
   currentPath: string;
   title: string;
   kicker: string;
+  headerVariant?: string;
   description?: string;
   userLabel?: string;
   actions?: ReactNode;
@@ -608,6 +609,7 @@ describe("renderMeasurementDetailView composition", () => {
     assert.equal(view.type, AppShell);
     const props = readMeasurementDetailViewProps(view);
     assert.equal(props.currentPath, "/patients/pat-1/measurements/sess-1");
+    assert.equal(props.headerVariant, "band");
     assert.equal(props.title, "Detalle de medición");
     assert.equal(props.kicker, MEASUREMENT_DETAIL_VIEW_KICKER);
     assert.ok((props.description ?? "").includes("Ada Lovelace"));

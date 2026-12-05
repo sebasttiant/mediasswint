@@ -3,12 +3,13 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 
 import { PageHeader } from "../app/_components/ui/page-header";
+import { renderAdminView } from "../app/admin/admin-view";
 import { renderPatientsView } from "../app/patients/patient-search-params";
 import { render, textContent } from "./support/render";
 
 /**
- * The band variant is the Torre-style hero used by data-heavy modules (pilot: Pacientes, Caja).
- * The default stays plain so every other module keeps its current header until reviewed.
+ * The band variant is the Torre-style hero used across AppShell modules.
+ * Dashboard keeps its own welcome block and stays on the plain header.
  */
 
 describe("PageHeader variants", () => {
@@ -49,6 +50,13 @@ describe("Pacientes uses the band header", () => {
       actions: null,
     });
 
+    assert.equal((element.props as { headerVariant?: string }).headerVariant, "band");
+  });
+});
+
+describe("Admin uses the band header", () => {
+  it("passes headerVariant band to AppShell", () => {
+    const element = renderAdminView({ user: { fullName: "Ana" }, role: "ADMIN" });
     assert.equal((element.props as { headerVariant?: string }).headerVariant, "band");
   });
 });

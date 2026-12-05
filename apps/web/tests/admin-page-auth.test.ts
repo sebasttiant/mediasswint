@@ -17,6 +17,7 @@ type AdminAppShellProps = {
   currentPath: string;
   title: string;
   kicker: string;
+  headerVariant?: string;
   description?: string;
   userLabel?: string;
   children: ReactElement;
@@ -79,6 +80,7 @@ describe("renderAdminView composition", () => {
     assert.equal(view.type, AppShell);
     const props = readAdminViewProps(view);
     assert.equal(props.currentPath, "/admin");
+    assert.equal(props.headerVariant, "band");
     assert.equal(props.kicker, "MEDIASSWINT · Administración");
     assert.equal(props.title, "Administración");
     assert.equal(props.userLabel, "Bienvenido, Ada Lovelace");

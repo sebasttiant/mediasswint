@@ -72,6 +72,7 @@ export function renderUsersView({
     currentPath: "/admin/users",
     description: "Control de acceso y roles.",
     kicker: "MEDIASSWINT · Usuarios",
+    headerVariant: "band",
     title: "Usuarios",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",
     children: createElement(UsersClient, {

@@ -23,6 +23,7 @@ export default async function HelpPage() {
   return (
     <AppShell
       currentPath="/help"
+      headerVariant="band"
       kicker="MEDIASSWINT · Manual"
       title="Guía de uso"
       description="Cómo operar el sistema con claridad: paciente, medición, operación y caja."

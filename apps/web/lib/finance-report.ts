@@ -92,6 +92,22 @@ export type BuildReportInput = {
  * passed in exactly as the screen received them, so the export mirrors the filtered
  * view — never the whole ledger. Totals are derived from those same rows.
  */
+
+/** Headline totals for the cashbox range strip (and export totals of the same fields). */
+export function summarizeCashboxHeadline(rows: DailyCashboxRow[]): Pick<
+  CashboxReportTotals,
+  "ventaBruta" | "egresos" | "ventaNetaEfectivo" | "realContado" | "diferencia" | "totalBancos"
+> {
+  return {
+    ventaBruta: sum(rows, (r) => r.ventaBruta),
+    egresos: sum(rows, (r) => r.egresos),
+    ventaNetaEfectivo: sum(rows, (r) => r.ventaNetaEfectivo),
+    realContado: sumNullable(rows, (r) => r.realContado),
+    diferencia: sumNullable(rows, (r) => r.diferencia),
+    totalBancos: sum(rows, (r) => r.totalBancos),
+  };
+}
+
 export function buildCashboxReportModel(input: BuildReportInput): CashboxReportModel {
   const { range, rows, movements, generatedAt } = input;
 
@@ -118,12 +134,7 @@ export function buildCashboxReportModel(input: BuildReportInput): CashboxReportM
     tarjetaDebito: sum(rows, (r) => r.tarjetaDebito),
     tarjetaCredito: sum(rows, (r) => r.tarjetaCredito),
     otros: sum(rows, (r) => r.otros),
-    totalBancos: sum(rows, (r) => r.totalBancos),
-    ventaBruta: sum(rows, (r) => r.ventaBruta),
-    egresos: sum(rows, (r) => r.egresos),
-    ventaNetaEfectivo: sum(rows, (r) => r.ventaNetaEfectivo),
-    realContado: sumNullable(rows, (r) => r.realContado),
-    diferencia: sumNullable(rows, (r) => r.diferencia),
+    ...summarizeCashboxHeadline(rows),
   };
 
   return {

@@ -128,6 +128,7 @@ export function renderAdminView({ user, role, actions, overview }: RenderAdminVi
     role,
     currentPath: "/admin",
     description: "Operativa central: usuarios, auditoría, pacientes y operaciones.",
+    headerVariant: "band",
     kicker: "MEDIASSWINT · Administración",
     title: "Administración",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",

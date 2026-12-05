@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { buildDailyCashbox, type PaymentMovementDetail } from "@/lib/cashbox";
-import { buildCashboxReportModel } from "@/lib/finance-report";
+import { buildCashboxReportModel, summarizeCashboxHeadline } from "@/lib/finance-report";
 
 // Two realistic days built through the real aggregator so the report is tested
 // against the same numbers the screen shows.
@@ -115,5 +115,23 @@ describe("buildCashboxReportModel — totals across the range", () => {
     assert.deepEqual(withAudit.cashCounts, cashCounts);
     // Invariant: adding the audit detail must not change any reconciliation figure.
     assert.deepEqual(withAudit.totals, model.totals);
+  });
+});
+
+describe("summarizeCashboxHeadline", () => {
+  it("sums the range headline fields used by the cashbox totals strip", () => {
+    const expected = buildCashboxReportModel({
+      range: { from: "2026-06-16", to: "2026-06-17" },
+      rows,
+      movements,
+      generatedAt,
+    }).totals;
+    const headline = summarizeCashboxHeadline(rows);
+    assert.equal(headline.ventaBruta, expected.ventaBruta);
+    assert.equal(headline.egresos, expected.egresos);
+    assert.equal(headline.ventaNetaEfectivo, expected.ventaNetaEfectivo);
+    assert.equal(headline.totalBancos, expected.totalBancos);
+    assert.equal(headline.realContado, expected.realContado);
+    assert.equal(headline.diferencia, expected.diferencia);
   });
 });
