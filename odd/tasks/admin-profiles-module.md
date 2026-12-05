@@ -19,7 +19,7 @@ Test runner: `node --import tsx --test` under `apps/web`; typecheck `tsc --noEmi
 - T1 [S3,S4,S5] — Reorganize EditUserModal + password UX (confirm, optional) + polish users list chrome — route: inline — status: done — evidence: EditUserModal sections + password confirm; modal scroll; users help card
 - T2 [S1,S2,S5] — Profile presets Lectura/Edición/Admin in `lib/access` + wire into create + edit ("Usar perfil") including create-user module pickers — route: inline — status: done — evidence: lib/access/profiles.ts + access-profiles tests; create/edit profile chips; Lectura applied on create
 - T3 [S1,S2] — (Follow-up) DB AccessProfile + Perfiles screen + User.profileId migration — route: inline — status: pending — Risk: item 1+2 (migration + auth) — only after T1–T2 verified
-- T4 — Independent verifier for auth/permission behavior after T2 (and T3 if done) — route: delegated verifier — status: pending
+- T4 — Independent verifier for auth/permission behavior after T2 (and T3 if done) — route: delegated verifier — status: done — evidence: S3/S5/S6 PASS; 80/80 auth suite; tsc clean; added Lectura create-path regression tests
 
 ## Log
 
@@ -27,3 +27,4 @@ Test runner: `node --import tsx --test` under `apps/web`; typecheck `tsc --noEmi
 - L2: 2026-12-05 — Resumed paused Engram plan. First slices are UI + presets (S6 assumption) to unblock "no se vea feo" without waiting on migration; T3 remains for true editable DB profiles.
 
 - L3: 2026-12-05 — T1+T2 shipped as presets (S6). T3 DB Perfiles screen still pending. Risk so far: item 2 (password/access UI); server actions still re-authorize ADMIN.
+- L4: 2026-12-05 — T4 verifier PASS (S3/S5/S6). Non-blocking gap closed with Lectura create-path tests. Shipping presets slice; T3 deferred.

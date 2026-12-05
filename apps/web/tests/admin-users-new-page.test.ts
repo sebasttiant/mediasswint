@@ -103,6 +103,81 @@ describe("submitCreateUser", () => {
     assert.ok(state.errors.some((error) => error.field === "passwordConfirm"));
   });
 
+  it("applies Lectura access overrides after create via updateAccessFn", async () => {
+    const created = safeUserFixture({ id: "created-lectura" });
+    const accessCalls: Array<{
+      userId: string;
+      modules: unknown;
+      permissions: unknown;
+      actorUserId: string;
+    }> = [];
+
+    const state = await submitCreateUser(
+      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }),
+      async (input) => {
+        assert.equal(input.role, "STAFF");
+        return { ok: true as const, value: created };
+      },
+      {
+        actorUserId: "admin-1",
+        updateAccessFn: async (userId, access, actorUserId) => {
+          accessCalls.push({
+            userId,
+            modules: access.modules,
+            permissions: access.permissions,
+            actorUserId,
+          });
+          return { ok: true as const, value: created };
+        },
+      },
+    );
+
+    assert.equal(state.status, "success");
+    assert.equal(accessCalls.length, 1);
+    assert.equal(accessCalls[0]!.userId, "created-lectura");
+    assert.equal(accessCalls[0]!.actorUserId, "admin-1");
+    assert.ok(Array.isArray(accessCalls[0]!.modules));
+    assert.deepEqual(accessCalls[0]!.permissions, []);
+    assert.ok(!(accessCalls[0]!.modules as string[]).includes("admin"));
+  });
+
+  it("skips updateAccessFn when profile is admin", async () => {
+    let accessCalled = false;
+    const state = await submitCreateUser(
+      formDataFrom({ ...VALID_FIELDS, profile: "admin", role: "STAFF" }),
+      async (input) => {
+        assert.equal(input.role, "ADMIN");
+        return { ok: true as const, value: safeUserFixture({ role: "ADMIN" }) };
+      },
+      {
+        actorUserId: "admin-1",
+        updateAccessFn: async () => {
+          accessCalled = true;
+          return { ok: true as const, value: safeUserFixture() };
+        },
+      },
+    );
+
+    assert.equal(state.status, "success");
+    assert.equal(accessCalled, false);
+  });
+
+  it("reports a form error when Lectura access application fails after create", async () => {
+    const state = await submitCreateUser(
+      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }),
+      async () => ({ ok: true as const, value: safeUserFixture({ id: "orphan" }) }),
+      {
+        actorUserId: "admin-1",
+        updateAccessFn: async () => ({ ok: false as const, error: "UNKNOWN" as const }),
+      },
+    );
+
+    assert.equal(state.status, "error");
+    const formError = state.errors.find((error) => error.field === "form");
+    assert.ok(formError);
+    assert.match(formError!.message, /perfil de acceso/i);
+  });
+
   it("maps a CONFLICT result to an email field error", async () => {
     const state = await submitCreateUser(
       formDataFrom(VALID_FIELDS),
