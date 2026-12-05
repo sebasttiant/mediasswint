@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, KeyRound, Lock, ShieldCheck, User } from "lucide-react";
+import { AlertTriangle, CheckCircle2, KeyRound, Lock, User } from "lucide-react";
 
-import { Modal } from "../../_components/ui/modal";
+import { AdminDrawer } from "../../_components/ui/admin-drawer";
 import { Badge } from "../../_components/ui/badge";
 
 import {
@@ -32,39 +32,24 @@ function Feedback({ state }: { state: UserActionState }) {
   );
 }
 
-const LABEL_CLASS = "block text-xs font-semibold uppercase tracking-wide text-slate-600";
+const LABEL_CLASS = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
 const INPUT_CLASS =
   "h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-brand/40 focus:ring-2 focus:ring-brand/10 disabled:opacity-60";
 const SUBMIT_CLASS =
   "inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60";
-const ROLE_HELP_TEXT =
-  "Administrador total puede gestionar usuarios, auditoría y el panel administrativo. Staff operativo puede trabajar con pacientes, mediciones, operaciones y caja, sin gestionar usuarios.";
 
-function Section({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5">
-      <div className="mb-3">
-        <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-        {description ? <p className="mt-0.5 text-xs text-slate-500">{description}</p> : null}
-      </div>
+    <section className="space-y-3 border-b border-slate-100 pb-6 last:border-b-0 last:pb-0">
+      <h3 className="text-sm font-bold text-slate-900">{title}</h3>
       {children}
     </section>
   );
 }
 
 /**
- * Single edit module for a user. Sections keep name, password, role/access and
- * status readable in one scrollable dialog. Every action re-checks ADMIN
- * authorization server-side. Existing passwords are never prefilled; leaving
- * the password fields empty means "do not change".
+ * Edit user in a full-height admin drawer: identity, password, role, access and
+ * status with room to breathe. Server Actions still re-check ADMIN.
  */
 export function EditUserModal({
   user,
@@ -94,36 +79,33 @@ export function EditUserModal({
 
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [role, setRole] = useState<"STAFF" | "ADMIN">(user?.role ?? "STAFF");
 
   const displayName = user?.fullName ?? user?.email ?? "";
   const passwordReady =
     password.length >= 8 && passwordConfirm.length >= 8 && password === passwordConfirm;
 
   return (
-    <Modal
+    <AdminDrawer
       open={user !== null}
       onClose={onClose}
-      title="Editar usuario"
-      eyebrow={isCurrentUser ? "Tu cuenta" : "Gestión de acceso"}
+      title={displayName || "Editar usuario"}
+      eyebrow={isCurrentUser ? "Tu cuenta" : "Usuarios"}
       description={user?.email}
-      className="max-w-4xl"
+      size="lg"
     >
       {user ? (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={roleBadgeVariant(user.role)}>
-              {user.role === "ADMIN" ? "Administrador total" : "Staff operativo"}
+              {user.role === "ADMIN" ? "Admin" : "Staff"}
             </Badge>
             <Badge variant={statusBadgeVariant(user.isActive)}>{user.statusLabel}</Badge>
-            {isCurrentUser ? (
-              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand">
-                Vos
-              </span>
-            ) : null}
+            {isCurrentUser ? <Badge variant="info">Vos</Badge> : null}
           </div>
 
-          <Section title="Datos" description="Nombre visible en el panel.">
-            <form action={nameAction} aria-label={`Editar nombre de ${displayName}`} className="space-y-1.5">
+          <Section title="Datos">
+            <form action={nameAction} aria-label={`Editar nombre de ${displayName}`} className="space-y-3">
               <input type="hidden" name="userId" value={user.id} />
               <label htmlFor="edit-user-fullName" className={LABEL_CLASS}>
                 Nombre completo
@@ -145,34 +127,21 @@ export function EditUserModal({
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="pt-2">
-                <button type="submit" disabled={namePending} className={SUBMIT_CLASS}>
-                  {namePending ? "Guardando…" : "Guardar nombre"}
-                </button>
-              </div>
+              <button type="submit" disabled={namePending} className={SUBMIT_CLASS}>
+                {namePending ? "Guardando…" : "Guardar nombre"}
+              </button>
               <Feedback state={nameState} />
             </form>
           </Section>
 
-          <Section
-            title="Contraseña"
-            description="Dejá los campos vacíos para no cambiarla. Mínimo 8 caracteres."
-          >
-            <form
-              action={passwordAction}
-              aria-label={`Cambiar contraseña de ${displayName}`}
-              className="space-y-3"
-              onSubmit={() => {
-                // Clear local fields after a successful submit path starts; the
-                // server response still drives Feedback. Reset happens on next open
-                // via remount when `user` changes.
-              }}
-            >
+          <Section title="Contraseña">
+            <form action={passwordAction} aria-label={`Cambiar contraseña de ${displayName}`} className="space-y-3">
               <input type="hidden" name="userId" value={user.id} />
+              <p className="text-sm text-slate-500">Vacío = no cambiar. Mínimo 8 caracteres.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="edit-user-password" className={LABEL_CLASS}>
-                    Nueva contraseña
+                    Nueva
                   </label>
                   <div className="relative">
                     <Lock
@@ -186,7 +155,7 @@ export function EditUserModal({
                       type="password"
                       minLength={8}
                       autoComplete="new-password"
-                      placeholder="Mínimo 8 caracteres"
+                      placeholder="Nueva contraseña"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       className={INPUT_CLASS}
@@ -195,7 +164,7 @@ export function EditUserModal({
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="edit-user-password-confirm" className={LABEL_CLASS}>
-                    Confirmar contraseña
+                    Confirmar
                   </label>
                   <div className="relative">
                     <KeyRound
@@ -209,7 +178,7 @@ export function EditUserModal({
                       type="password"
                       minLength={8}
                       autoComplete="new-password"
-                      placeholder="Repetí la contraseña"
+                      placeholder="Repetí"
                       value={passwordConfirm}
                       onChange={(event) => setPasswordConfirm(event.target.value)}
                       className={INPUT_CLASS}
@@ -222,58 +191,73 @@ export function EditUserModal({
                   Las contraseñas no coinciden.
                 </p>
               ) : null}
-              <div className="pt-1">
-                <button type="submit" disabled={passwordPending || !passwordReady} className={SUBMIT_CLASS}>
-                  {passwordPending ? "Actualizando…" : "Cambiar contraseña"}
-                </button>
-              </div>
+              <button type="submit" disabled={passwordPending || !passwordReady} className={SUBMIT_CLASS}>
+                {passwordPending ? "Actualizando…" : "Cambiar contraseña"}
+              </button>
               <Feedback state={passwordState} />
             </form>
           </Section>
 
-          <Section title="Rol" description={ROLE_HELP_TEXT}>
-            <form action={roleAction} aria-label={`Cambiar rol de ${displayName}`} className="space-y-1.5">
+          <Section title="Tipo de cuenta">
+            <form action={roleAction} aria-label={`Cambiar rol de ${displayName}`} className="space-y-3">
               <input type="hidden" name="userId" value={user.id} />
-              <label htmlFor="edit-user-role" className={LABEL_CLASS}>
-                Rol de acceso
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                  <ShieldCheck
-                    size={16}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <select
-                    id="edit-user-role"
-                    name="role"
-                    defaultValue={user.role}
-                    disabled={rolePending}
-                    className={INPUT_CLASS}
-                  >
-                    <option value="STAFF">Staff operativo</option>
-                    <option value="ADMIN">Administrador total</option>
-                  </select>
-                </div>
-                <button type="submit" disabled={rolePending} className={SUBMIT_CLASS}>
-                  {rolePending ? "Guardando…" : "Guardar rol"}
-                </button>
+              <input type="hidden" name="role" value={role} />
+              <div
+                role="radiogroup"
+                aria-label="Tipo de cuenta"
+                className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1"
+              >
+                {(
+                  [
+                    { value: "STAFF" as const, label: "Staff" },
+                    { value: "ADMIN" as const, label: "Admin" },
+                  ] as const
+                ).map((option) => {
+                  const active = role === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      disabled={rolePending}
+                      onClick={() => setRole(option.value)}
+                      className={`rounded-lg px-3 py-2.5 text-center text-sm font-bold transition-colors ${
+                        active
+                          ? "bg-white text-brand shadow-sm ring-1 ring-brand/20"
+                          : "text-slate-600 hover:bg-white/70"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
+              <p className="text-sm text-slate-500">
+                {role === "ADMIN"
+                  ? "Control total: usuarios, auditoría y todos los módulos."
+                  : "Staff: solo los módulos y acciones que marques abajo."}
+              </p>
+              <button type="submit" disabled={rolePending} className={SUBMIT_CLASS}>
+                {rolePending ? "Guardando…" : "Guardar tipo"}
+              </button>
               <Feedback state={roleState} />
             </form>
           </Section>
 
-          <Section title="Perfil y módulos" description="Elegí un perfil sugerido o ajustá módulos y permisos.">
-            <UserAccessForm user={user} displayName={displayName} />
-          </Section>
+          {user.role === "STAFF" || role === "STAFF" ? (
+            <Section title="Acceso">
+              <UserAccessForm user={user} displayName={displayName} />
+            </Section>
+          ) : null}
 
-          <Section title="Estado de la cuenta">
-            <form action={activeAction} aria-label={`Cambiar estado de ${displayName}`} className="space-y-1.5">
+          <Section title="Estado">
+            <form action={activeAction} aria-label={`Cambiar estado de ${displayName}`} className="space-y-3">
               <input type="hidden" name="userId" value={user.id} />
               <input type="hidden" name="isActive" value={String(!user.isActive)} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-slate-500">
-                  {user.isActive ? "La cuenta puede iniciar sesión." : "La cuenta está deshabilitada."}
+                  {user.isActive ? "Puede iniciar sesión." : "Cuenta deshabilitada."}
                 </p>
                 <button
                   type="submit"
@@ -292,7 +276,7 @@ export function EditUserModal({
           </Section>
         </div>
       ) : null}
-    </Modal>
+    </AdminDrawer>
   );
 }
 

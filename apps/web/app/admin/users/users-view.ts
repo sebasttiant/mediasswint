@@ -70,8 +70,8 @@ export function renderUsersView({
   return createElement(AppShell, {
     role: "ADMIN",
     currentPath: "/admin/users",
-    description: "Control de acceso y roles.",
-    kicker: "MEDIASSWINT · Usuarios",
+    description: "Invitá cuentas, elegí perfil y afiná menú y acciones.",
+    kicker: "MEDIASSWINT · Administración",
     headerVariant: "band",
     title: "Usuarios",
     userLabel: user.fullName ? `Bienvenido, ${user.fullName}` : "Bienvenido",
