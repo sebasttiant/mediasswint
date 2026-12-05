@@ -146,15 +146,18 @@ export function UsersClient({ viewModel, total, query, currentUserId }: UsersCli
         <CardBody className="space-y-2">
           <h3 className="text-sm font-bold tracking-tight text-slate-900">Perfiles sugeridos</h3>
           <p className="text-sm text-slate-600">
-            <strong className="font-semibold text-slate-800">Lectura:</strong> ve módulos sin editar ni exportar.
+            <strong className="font-semibold text-slate-800">Consulta:</strong> ve módulos sin editar ni exportar.
           </p>
           <p className="text-sm text-slate-600">
-            <strong className="font-semibold text-slate-800">Edición:</strong> staff operativo con escritura en
-            pacientes, mediciones, operaciones y caja.
+            <strong className="font-semibold text-slate-800">Edición:</strong> opera con escritura en pacientes,
+            mediciones, operaciones y caja.
           </p>
           <p className="text-sm text-slate-600">
-            <strong className="font-semibold text-slate-800">Admin:</strong> acceso total, incluyendo usuarios y
+            <strong className="font-semibold text-slate-800">Admin:</strong> control total, incluyendo usuarios y
             auditoría. No se reduce por módulos.
+          </p>
+          <p className="text-xs text-slate-500">
+            Después podés afinar: solo lo marcado en los checks tiene acceso.
           </p>
         </CardBody>
       </Card>

@@ -60,7 +60,7 @@ function formDataFrom(
   return formData;
 }
 
-const LECTURA_ACCESS = {
+const CONSULTA_ACCESS = {
   module: ["patients", "operations", "finance"] as const,
   permission: [] as const,
 };
@@ -119,7 +119,7 @@ describe("submitCreateUser", () => {
   });
 
   it("applies exactly the checked modules/permissions after create", async () => {
-    const created = safeUserFixture({ id: "created-lectura" });
+    const created = safeUserFixture({ id: "created-consulta" });
     const accessCalls: Array<{
       userId: string;
       modules: unknown;
@@ -128,7 +128,7 @@ describe("submitCreateUser", () => {
     }> = [];
 
     const state = await submitCreateUser(
-      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }, LECTURA_ACCESS),
+      formDataFrom({ ...VALID_FIELDS, profile: "consulta" }, CONSULTA_ACCESS),
       async (input) => {
         assert.equal(input.role, "STAFF");
         return { ok: true as const, value: created };
@@ -149,7 +149,7 @@ describe("submitCreateUser", () => {
 
     assert.equal(state.status, "success");
     assert.equal(accessCalls.length, 1);
-    assert.equal(accessCalls[0]!.userId, "created-lectura");
+    assert.equal(accessCalls[0]!.userId, "created-consulta");
     assert.equal(accessCalls[0]!.actorUserId, "admin-1");
     assert.deepEqual(accessCalls[0]!.modules, ["patients", "operations", "finance"]);
     assert.deepEqual(accessCalls[0]!.permissions, []);
@@ -178,7 +178,7 @@ describe("submitCreateUser", () => {
 
   it("reports a form error when checked access application fails after create", async () => {
     const state = await submitCreateUser(
-      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }, LECTURA_ACCESS),
+      formDataFrom({ ...VALID_FIELDS, profile: "consulta" }, CONSULTA_ACCESS),
       async () => ({ ok: true as const, value: safeUserFixture({ id: "orphan" }) }),
       {
         actorUserId: "admin-1",

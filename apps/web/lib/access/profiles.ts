@@ -1,14 +1,13 @@
 /**
- * Named access profiles offered in the admin UI (Lectura / Edición / Admin).
+ * Named access profiles offered in the admin UI (Consulta / Edición / Admin).
  *
- * These are presets applied onto a user — they set role plus optional module/
- * permission overrides. They are not a separate DB table yet; see ODD
- * admin-profiles-module T3 for editable stored profiles.
+ * These are presets that pre-fill the module/permission checkboxes. What is
+ * checked is what gets saved and granted — nothing more.
  *
  * Rules:
- * - Admin maps to role ADMIN (full access; overrides ignored by the policy).
- * - Edición maps to STAFF with inherited defaults (null/null) — same as today.
- * - Lectura maps to STAFF with every toggleable module on and zero write perms.
+ * - Admin maps to role ADMIN (full control; overrides ignored by the policy).
+ * - Edición maps to STAFF with every toggleable module and every write permission.
+ * - Consulta maps to STAFF with every toggleable module and zero write perms.
  * - Administration module is never granted through a STAFF profile.
  */
 
@@ -19,7 +18,7 @@ import {
   type AccessPermission,
 } from "./policy";
 
-export type AccessProfileId = "lectura" | "edicion" | "admin";
+export type AccessProfileId = "consulta" | "edicion" | "admin";
 
 export type AccessProfileDefinition = {
   id: AccessProfileId;
@@ -27,8 +26,8 @@ export type AccessProfileDefinition = {
   description: string;
   role: "STAFF" | "ADMIN";
   /**
-   * `null` means inherit the role defaults. An array is an explicit override
-   * (empty array = no write permissions / no extra modules).
+   * `null` means inherit the role defaults (legacy Edición). An array is an
+   * explicit override (empty array = no write permissions).
    */
   modules: AccessModuleId[] | null;
   permissions: AccessPermission[] | null;
@@ -36,9 +35,9 @@ export type AccessProfileDefinition = {
 
 export const ACCESS_PROFILES: readonly AccessProfileDefinition[] = [
   {
-    id: "lectura",
-    label: "Lectura",
-    description: "Ve pacientes, operaciones y caja, sin poder editar ni exportar.",
+    id: "consulta",
+    label: "Consulta",
+    description: "Ve pacientes, operaciones y caja. Sin editar ni exportar.",
     role: "STAFF",
     modules: [...TOGGLEABLE_MODULES],
     permissions: [],
@@ -46,15 +45,15 @@ export const ACCESS_PROFILES: readonly AccessProfileDefinition[] = [
   {
     id: "edicion",
     label: "Edición",
-    description: "Staff operativo con escritura en pacientes, mediciones, operaciones y caja.",
+    description: "Opera con escritura en pacientes, mediciones, operaciones y caja.",
     role: "STAFF",
-    modules: null,
-    permissions: null,
+    modules: [...TOGGLEABLE_MODULES],
+    permissions: [...ALL_PERMISSIONS],
   },
   {
     id: "admin",
     label: "Admin",
-    description: "Acceso total, incluyendo usuarios y auditoría.",
+    description: "Control total: usuarios, auditoría y todos los módulos.",
     role: "ADMIN",
     modules: null,
     permissions: null,
@@ -62,7 +61,9 @@ export const ACCESS_PROFILES: readonly AccessProfileDefinition[] = [
 ] as const;
 
 export function findAccessProfile(id: string): AccessProfileDefinition | null {
-  return ACCESS_PROFILES.find((profile) => profile.id === id) ?? null;
+  // Accept the previous "lectura" id so old forms/bookmarks still resolve.
+  const normalized = id === "lectura" ? "consulta" : id;
+  return ACCESS_PROFILES.find((profile) => profile.id === normalized) ?? null;
 }
 
 /** Values to apply when the admin picks a named profile in create/edit. */
@@ -82,8 +83,8 @@ export function applyAccessProfile(id: AccessProfileId): {
   };
 }
 
-/** True when a STAFF override matches the Lectura preset (all modules, no writes). */
-export function matchesLecturaPreset(
+/** True when a STAFF override matches the Consulta preset (all modules, no writes). */
+export function matchesConsultaPreset(
   modules: unknown,
   permissions: unknown,
 ): boolean {
@@ -92,6 +93,9 @@ export function matchesLecturaPreset(
   if (modules.length !== TOGGLEABLE_MODULES.length) return false;
   return TOGGLEABLE_MODULES.every((id) => modules.includes(id));
 }
+
+/** @deprecated Use matchesConsultaPreset */
+export const matchesLecturaPreset = matchesConsultaPreset;
 
 /**
  * True for the Edición preset: either inherited null/null (legacy) or an explicit
@@ -118,7 +122,7 @@ export function suggestAccessProfileId(input: {
   if (input.role === "ADMIN") return "admin";
   if (input.role !== "STAFF") return null;
   if (matchesEdicionPreset(input.modules, input.permissions)) return "edicion";
-  if (matchesLecturaPreset(input.modules, input.permissions)) return "lectura";
+  if (matchesConsultaPreset(input.modules, input.permissions)) return "consulta";
   return null;
 }
 
