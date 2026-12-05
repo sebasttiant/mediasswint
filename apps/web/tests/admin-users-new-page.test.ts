@@ -55,6 +55,7 @@ const VALID_FIELDS = {
   fullName: "New User",
   role: "STAFF",
   password: "password123",
+  passwordConfirm: "password123",
 };
 
 describe("submitCreateUser", () => {
@@ -85,6 +86,21 @@ describe("submitCreateUser", () => {
     assert.equal(called, false);
     assert.equal(state.status, "error");
     assert.ok(state.errors.some((error) => error.field === "email"));
+  });
+
+  it("rejects when password confirmation does not match", async () => {
+    let called = false;
+    const state = await submitCreateUser(
+      formDataFrom({ ...VALID_FIELDS, passwordConfirm: "different999" }),
+      async () => {
+        called = true;
+        return { ok: true as const, value: safeUserFixture() };
+      },
+    );
+
+    assert.equal(called, false);
+    assert.equal(state.status, "error");
+    assert.ok(state.errors.some((error) => error.field === "passwordConfirm"));
   });
 
   it("maps a CONFLICT result to an email field error", async () => {

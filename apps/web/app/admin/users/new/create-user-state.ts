@@ -1,4 +1,5 @@
-import type { SafeUser } from "@/lib/users";
+import { applyAccessProfile, findAccessProfile } from "@/lib/access/profiles";
+import type { SafeUser, UserAccessUpdate } from "@/lib/users";
 import {
   parseCreateUserInput,
   type CreateUserInput,
@@ -23,6 +24,12 @@ export type CreateUserResult =
 
 export type CreateUserFn = (input: CreateUserInput) => Promise<CreateUserResult>;
 
+export type UpdateAccessOnCreateFn = (
+  id: string,
+  input: UserAccessUpdate,
+  actorUserId: string,
+) => Promise<{ ok: true } | { ok: false; error: string }>;
+
 function formField(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
@@ -35,12 +42,29 @@ function formField(formData: FormData, name: string): string {
 export async function submitCreateUser(
   formData: FormData,
   createUserFn: CreateUserFn,
+  options?: {
+    actorUserId?: string;
+    updateAccessFn?: UpdateAccessOnCreateFn;
+  },
 ): Promise<CreateUserFormState> {
+  const password = formField(formData, "password");
+  const passwordConfirm = formField(formData, "passwordConfirm");
+  if (password !== passwordConfirm) {
+    return {
+      status: "error",
+      errors: [{ field: "passwordConfirm", message: "Las contraseñas no coinciden." }],
+    };
+  }
+
+  const profileId = formField(formData, "profile");
+  const profile = profileId ? findAccessProfile(profileId) : null;
+  const role = profile ? profile.role : formField(formData, "role");
+
   const parsed = parseCreateUserInput({
     email: formField(formData, "email"),
     fullName: formField(formData, "fullName"),
-    role: formField(formData, "role"),
-    password: formField(formData, "password"),
+    role,
+    password,
   });
 
   if (!parsed.ok) {
@@ -62,12 +86,41 @@ export async function submitCreateUser(
     };
   }
 
+  // Lectura (and any future STAFF preset with explicit lists) is applied right
+  // after create so the new user lands with the chosen profile, not STAFF inherit.
+  if (
+    profile &&
+    profile.role === "STAFF" &&
+    (profile.modules !== null || profile.permissions !== null) &&
+    options?.updateAccessFn &&
+    options.actorUserId
+  ) {
+    const applied = applyAccessProfile(profile.id);
+    const accessResult = await options.updateAccessFn(
+      result.value.id,
+      { modules: applied.modules, permissions: applied.permissions },
+      options.actorUserId,
+    );
+    if (!accessResult.ok) {
+      return {
+        status: "error",
+        errors: [
+          {
+            field: "form",
+            message: "Usuario creado, pero no se pudo aplicar el perfil de acceso. Editá el usuario.",
+          },
+        ],
+      };
+    }
+  }
+
   return { status: "success", errors: [] };
 }
 
 export type AuthorizeAndCreateUserDeps = {
   readUser: () => Promise<AdminAccessUser | null>;
   createUserFn: CreateUserFn;
+  updateAccessFn?: UpdateAccessOnCreateFn;
 };
 
 /**
@@ -83,14 +136,17 @@ export async function authorizeAndCreateUser(
   const user = await deps.readUser();
   const access = resolveAdminAccess(user);
 
-  if (!access.allowed) {
+  if (!access.allowed || !user) {
     return {
       status: "error",
       errors: [{ field: "form", message: "No tenés permisos para crear usuarios." }],
     };
   }
 
-  return submitCreateUser(formData, deps.createUserFn);
+  return submitCreateUser(formData, deps.createUserFn, {
+    actorUserId: user.id,
+    updateAccessFn: deps.updateAccessFn,
+  });
 }
 
 export function errorFor(state: CreateUserFormState, field: string): string | undefined {

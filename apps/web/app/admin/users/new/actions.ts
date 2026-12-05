@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
-import { createUser } from "@/lib/users";
+import { createUser, updateUserAccess } from "@/lib/users";
 
 import {
   authorizeAndCreateUser,
@@ -30,6 +30,7 @@ export async function createUserAction(
   const state = await authorizeAndCreateUser(formData, {
     readUser: readActiveUser,
     createUserFn: createUser,
+    updateAccessFn: updateUserAccess,
   });
 
   if (resolveCreateUserRedirect(state)) {

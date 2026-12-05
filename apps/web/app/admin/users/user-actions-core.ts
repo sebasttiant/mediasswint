@@ -173,7 +173,12 @@ export async function authorizeAndUpdatePassword(
   }
 
   const userId = String(formData.get("userId") ?? "").trim();
-  const parsed = parseUpdateUserPasswordInput({ password: formData.get("password") });
+  const password = formData.get("password");
+  const passwordConfirm = formData.get("passwordConfirm");
+  if (String(password ?? "") !== String(passwordConfirm ?? "")) {
+    return { status: "error", message: "Las contraseñas no coinciden." };
+  }
+  const parsed = parseUpdateUserPasswordInput({ password });
   if (!userId || !parsed.ok) {
     return { status: "error", message: "La contraseña debe tener al menos 8 caracteres." };
   }

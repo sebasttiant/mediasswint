@@ -1,7 +1,9 @@
 "use client";
 
-import type { ComponentType, ReactNode } from "react";
-import { AlertTriangle, Lock, Mail, ShieldCheck, User } from "lucide-react";
+import { useState, type ComponentType, type ReactNode } from "react";
+import { AlertTriangle, KeyRound, Lock, Mail, ShieldCheck, User } from "lucide-react";
+
+import { ACCESS_PROFILES, type AccessProfileId } from "@/lib/access/profiles";
 
 import { errorFor, type CreateUserFormState } from "./create-user-state";
 
@@ -67,6 +69,8 @@ export function CreateUserFields({
   isPending: boolean;
 }) {
   const formError = errorFor(state, "form");
+  const [profileId, setProfileId] = useState<AccessProfileId>("edicion");
+  const selected = ACCESS_PROFILES.find((profile) => profile.id === profileId) ?? ACCESS_PROFILES[1]!;
 
   return (
     <div className="space-y-4">
@@ -80,6 +84,34 @@ export function CreateUserFields({
         </div>
       ) : null}
 
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Perfil sugerido</p>
+        <input type="hidden" name="profile" value={profileId} />
+        <div className="grid gap-2 sm:grid-cols-3">
+          {ACCESS_PROFILES.map((profile) => {
+            const active = profile.id === profileId;
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                disabled={isPending}
+                onClick={() => setProfileId(profile.id)}
+                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                  active
+                    ? "border-brand/40 bg-brand/5 ring-1 ring-brand/20"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                }`}
+              >
+                <span className="block text-sm font-bold text-slate-900">{profile.label}</span>
+                <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500">
+                  {profile.description}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <IconedField id="create-user-fullName" label="Nombre completo" icon={User} error={errorFor(state, "fullName")}>
         {(props) => (
           <input
@@ -89,13 +121,13 @@ export function CreateUserFields({
             required
             maxLength={120}
             autoComplete="name"
-            placeholder="Ej: María Fernanda Gómez"
+            placeholder="María Gómez"
             defaultValue=""
           />
         )}
       </IconedField>
 
-      <IconedField id="create-user-email" label="Correo electrónico" icon={Mail} error={errorFor(state, "email")}>
+      <IconedField id="create-user-email" label="Correo" icon={Mail} error={errorFor(state, "email")}>
         {(props) => (
           <input
             {...props}
@@ -109,25 +141,48 @@ export function CreateUserFields({
         )}
       </IconedField>
 
-      <IconedField id="create-user-password" label="Contraseña" icon={Lock} error={errorFor(state, "password")}>
-        {(props) => (
-          <input
-            {...props}
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            placeholder="Mínimo 8 caracteres"
-            defaultValue=""
-          />
-        )}
-      </IconedField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <IconedField id="create-user-password" label="Contraseña" icon={Lock} error={errorFor(state, "password")}>
+          {(props) => (
+            <input
+              {...props}
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="Mínimo 8 caracteres"
+              defaultValue=""
+            />
+          )}
+        </IconedField>
+
+        <IconedField
+          id="create-user-password-confirm"
+          label="Confirmar"
+          icon={KeyRound}
+          error={errorFor(state, "passwordConfirm")}
+        >
+          {(props) => (
+            <input
+              {...props}
+              name="passwordConfirm"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="Repetí la contraseña"
+              defaultValue=""
+            />
+          )}
+        </IconedField>
+      </div>
 
       <div className="space-y-1.5">
         <label htmlFor="create-user-role" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
           Rol de acceso
         </label>
+        <input type="hidden" name="role" value={selected.role} />
         <div className="relative">
           <ShieldCheck
             size={16}
@@ -136,8 +191,8 @@ export function CreateUserFields({
           />
           <select
             id="create-user-role"
-            name="role"
-            defaultValue="STAFF"
+            value={selected.role}
+            disabled
             aria-invalid={Boolean(errorFor(state, "role"))}
             aria-describedby="create-user-role-help"
             className={`${fieldClasses(Boolean(errorFor(state, "role")))} pr-3`}
@@ -150,7 +205,9 @@ export function CreateUserFields({
           </select>
         </div>
         <p id="create-user-role-help" className="text-xs leading-relaxed text-slate-500">
-          {ROLE_HELP_TEXT}
+          {ROLE_HELP_TEXT} El perfil <strong className="font-semibold text-slate-600">{selected.label}</strong> fija
+          este rol
+          {selected.id === "lectura" ? " y deja los módulos en solo lectura." : "."}
         </p>
         {errorFor(state, "role") ? (
           <p role="alert" className="text-xs font-medium text-red-600">

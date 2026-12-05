@@ -16,7 +16,13 @@ export function CreateUserModal({ open, onClose }: { open: boolean; onClose: () 
   const [state, formAction, isPending] = useActionState(createUserAction, INITIAL_CREATE_USER_STATE);
 
   return (
-    <Modal open={open} onClose={onClose} title="Nuevo Usuario" eyebrow="Acceso al panel administrativo">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Nuevo Usuario"
+      eyebrow="Acceso al panel administrativo"
+      className="max-w-2xl"
+    >
       <form action={formAction} aria-label="Crear usuario">
         <CreateUserFields state={state} isPending={isPending} />
       </form>
