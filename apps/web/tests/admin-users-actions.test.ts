@@ -185,7 +185,7 @@ describe("authorizeAndUpdatePassword security boundary", () => {
   it("does not call updatePassword for anonymous actors", async () => {
     let called = false;
     const state = await authorizeAndUpdatePassword(
-      formDataFrom({ userId: "u-2", password: "secure123" }),
+      formDataFrom({ userId: "u-2", password: "secure123", passwordConfirm: "secure123" }),
       {
         readUser: async () => null,
         updatePasswordFn: async () => {
@@ -202,7 +202,7 @@ describe("authorizeAndUpdatePassword security boundary", () => {
   it("changes password for ADMIN actors, including self, without returning secrets", async () => {
     const calls: Array<[string, string, string]> = [];
     const state = await authorizeAndUpdatePassword(
-      formDataFrom({ userId: "admin-1", password: "secure123" }),
+      formDataFrom({ userId: "admin-1", password: "secure123", passwordConfirm: "secure123" }),
       {
         readUser: async () => ADMIN,
         updatePasswordFn: async (id, input, actorId) => {
@@ -219,15 +219,36 @@ describe("authorizeAndUpdatePassword security boundary", () => {
 
   it("rejects short password without calling updatePassword", async () => {
     let called = false;
-    const state = await authorizeAndUpdatePassword(formDataFrom({ userId: "u-2", password: "short" }), {
-      readUser: async () => ADMIN,
-      updatePasswordFn: async () => {
-        called = true;
-        return { ok: true as const, value: safeUserFixture() };
+    const state = await authorizeAndUpdatePassword(
+      formDataFrom({ userId: "u-2", password: "short", passwordConfirm: "short" }),
+      {
+        readUser: async () => ADMIN,
+        updatePasswordFn: async () => {
+          called = true;
+          return { ok: true as const, value: safeUserFixture() };
+        },
       },
-    });
+    );
 
     assert.equal(called, false);
     assert.equal(state.status, "error");
+  });
+
+  it("rejects mismatched password confirmation without calling updatePassword", async () => {
+    let called = false;
+    const state = await authorizeAndUpdatePassword(
+      formDataFrom({ userId: "u-2", password: "secure123", passwordConfirm: "other123" }),
+      {
+        readUser: async () => ADMIN,
+        updatePasswordFn: async () => {
+          called = true;
+          return { ok: true as const, value: safeUserFixture() };
+        },
+      },
+    );
+
+    assert.equal(called, false);
+    assert.equal(state.status, "error");
+    assert.match(state.message ?? "", /coinciden/i);
   });
 });

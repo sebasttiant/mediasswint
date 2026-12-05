@@ -14,6 +14,12 @@ import {
   type AccessModuleId,
   type AccessPermission,
 } from "@/lib/access/policy";
+import {
+  ACCESS_PROFILES,
+  applyAccessProfile,
+  suggestAccessProfileId,
+  type AccessProfileId,
+} from "@/lib/access/profiles";
 
 import { Badge } from "../../_components/ui/badge";
 
@@ -100,26 +106,86 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
     );
   }
 
-  function useProfile() {
+  function resetToEdicionPreset() {
     setInherit(true);
     setModules(profileDefaults.modules.filter((id) => TOGGLEABLE_MODULES.includes(id)));
     setPermissions([...profileDefaults.permissions]);
   }
+
+  function applyNamedProfile(id: AccessProfileId) {
+    if (id === "admin") {
+      // Role change stays in the Rol section; here we only apply STAFF presets.
+      return;
+    }
+    const applied = applyAccessProfile(id);
+    if (applied.modules === null && applied.permissions === null) {
+      resetToEdicionPreset();
+      return;
+    }
+    setInherit(false);
+    setModules(
+      (applied.modules ?? []).filter((moduleId): moduleId is AccessModuleId =>
+        TOGGLEABLE_MODULES.includes(moduleId),
+      ),
+    );
+    setPermissions([...(applied.permissions ?? [])]);
+  }
+
+  const suggested = suggestAccessProfileId({
+    role: user.role,
+    modules: inherit ? null : modules,
+    permissions: inherit ? null : permissions,
+  });
+
+  const staffProfiles = ACCESS_PROFILES.filter((profile) => profile.id !== "admin");
 
   return (
     <form action={action} aria-label={`Acceso de ${displayName}`} className="space-y-4">
       <input type="hidden" name="userId" value={user.id} />
       <input type="hidden" name="mode" value={inherit ? "inherit" : "custom"} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <p className={LABEL_CLASS}>Acceso por módulo y permiso</p>
-          <Badge variant={inherit ? "neutral" : "brand"}>{inherit ? "Según perfil" : "Personalizado"}</Badge>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <p className={LABEL_CLASS}>Perfiles sugeridos</p>
+            <Badge variant={suggested ? "brand" : "neutral"}>
+              {suggested ? ACCESS_PROFILES.find((profile) => profile.id === suggested)?.label : "Personalizado"}
+            </Badge>
+          </div>
+          <button
+            type="button"
+            onClick={resetToEdicionPreset}
+            disabled={pending || inherit}
+            className={GHOST_CLASS}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            Edición (por defecto)
+          </button>
         </div>
-        <button type="button" onClick={useProfile} disabled={pending || inherit} className={GHOST_CLASS}>
-          <RotateCcw size={14} aria-hidden="true" />
-          Usar perfil
-        </button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {staffProfiles.map((profile) => {
+            const active = suggested === profile.id;
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                disabled={pending}
+                onClick={() => applyNamedProfile(profile.id)}
+                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                  active
+                    ? "border-brand/40 bg-brand/5 ring-1 ring-brand/20"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                }`}
+              >
+                <span className="block text-sm font-bold text-slate-900">{profile.label}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{profile.description}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-slate-500">
+          Para el perfil Admin, cambiá el rol arriba a Administrador total. Ese rol no se reduce por módulos.
+        </p>
       </div>
 
       <fieldset disabled={pending} className="space-y-2">

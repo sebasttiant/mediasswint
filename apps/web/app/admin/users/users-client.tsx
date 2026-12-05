@@ -144,14 +144,17 @@ export function UsersClient({ viewModel, total, query, currentUserId }: UsersCli
 
       <Card className="bg-slate-50/60">
         <CardBody className="space-y-2">
-          <h3 className="text-sm font-bold tracking-tight text-slate-900">Sobre los roles</h3>
+          <h3 className="text-sm font-bold tracking-tight text-slate-900">Perfiles sugeridos</h3>
           <p className="text-sm text-slate-600">
-            <strong className="font-semibold text-slate-800">Administrador total:</strong> puede gestionar usuarios,
-            revisar auditoría y administrar el panel administrativo.
+            <strong className="font-semibold text-slate-800">Lectura:</strong> ve módulos sin editar ni exportar.
           </p>
           <p className="text-sm text-slate-600">
-            <strong className="font-semibold text-slate-800">Staff operativo:</strong> puede trabajar con pacientes,
-            mediciones, operaciones y caja. No puede gestionar usuarios.
+            <strong className="font-semibold text-slate-800">Edición:</strong> staff operativo con escritura en
+            pacientes, mediciones, operaciones y caja.
+          </p>
+          <p className="text-sm text-slate-600">
+            <strong className="font-semibold text-slate-800">Admin:</strong> acceso total, incluyendo usuarios y
+            auditoría. No se reduce por módulos.
           </p>
         </CardBody>
       </Card>
