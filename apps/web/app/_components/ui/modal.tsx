@@ -104,7 +104,7 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "relative z-10 flex w-full max-w-md max-h-[min(88dvh,44rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none",
+          "relative z-10 flex w-full max-w-md max-h-[min(90dvh,52rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none",
           className,
         )}
       >

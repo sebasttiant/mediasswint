@@ -30,9 +30,6 @@ const SUBMIT_CLASS =
 const GHOST_CLASS =
   "inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:opacity-60";
 const LABEL_CLASS = "text-xs font-bold uppercase tracking-wide text-slate-600";
-const PROFILE_CHIP =
-  "min-h-14 rounded-xl border px-3.5 py-3 text-left transition-colors disabled:opacity-60";
-
 function Feedback({ state }: { state: UserActionState }) {
   if (state.status === "idle" || !state.message) return null;
   const isError = state.status === "error";
@@ -139,7 +136,7 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <p className={LABEL_CLASS}>Perfiles sugeridos</p>
+            <p className={LABEL_CLASS}>Perfil</p>
             <Badge variant={suggested ? "brand" : "neutral"}>
               {suggested ? ACCESS_PROFILES.find((profile) => profile.id === suggested)?.label : "Personalizado"}
             </Badge>
@@ -151,39 +148,42 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
             className={GHOST_CLASS}
           >
             <RotateCcw size={15} aria-hidden="true" />
-            Edición (todo marcado)
+            Edición
           </button>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div
+          role="radiogroup"
+          aria-label="Perfil de acceso"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1"
+        >
           {staffProfiles.map((profile) => {
             const active = suggested === profile.id;
             return (
               <button
                 key={profile.id}
                 type="button"
+                role="radio"
+                aria-checked={active}
                 disabled={pending}
                 onClick={() => applyNamedProfile(profile.id)}
-                className={`${PROFILE_CHIP} ${
+                className={`rounded-lg px-3 py-2.5 text-center text-sm font-bold transition-colors ${
                   active
-                    ? "border-brand/40 bg-brand/5 ring-1 ring-brand/20"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "bg-white text-brand shadow-sm ring-1 ring-brand/20"
+                    : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
                 }`}
               >
-                <span className="block text-sm font-bold text-slate-900">{profile.label}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{profile.description}</span>
+                {profile.label}
               </button>
             );
           })}
         </div>
-        <p className="text-xs font-medium text-slate-600">
-          Solo lo marcado tiene acceso. Lo desmarcado queda fuera del menú y de las acciones.
-        </p>
       </div>
 
       <ModuleAccessChecklist
         modules={modules}
         permissions={permissions}
         disabled={pending}
+        density="compact"
         onToggleModule={toggleModule}
         onTogglePermission={togglePermission}
       />
