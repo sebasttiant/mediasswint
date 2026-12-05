@@ -3,11 +3,13 @@ import { describe, it } from "node:test";
 
 import type { SafeUser } from "../lib/users";
 import {
+  authorizeAndApplyProfile,
   authorizeAndSetActive,
   authorizeAndUpdateFullName,
   authorizeAndUpdatePassword,
   authorizeAndUpdateRole,
 } from "../app/admin/users/user-actions-core";
+import { TOGGLEABLE_MODULES, ALL_PERMISSIONS } from "../lib/access/policy";
 
 function safeUserFixture(overrides: Partial<SafeUser> = {}): SafeUser {
   return {
@@ -250,5 +252,85 @@ describe("authorizeAndUpdatePassword security boundary", () => {
     assert.equal(called, false);
     assert.equal(state.status, "error");
     assert.match(state.message ?? "", /coinciden/i);
+  });
+});
+
+describe("authorizeAndApplyProfile", () => {
+  it("blocks STAFF actors", async () => {
+    let roleCalled = false;
+    let accessCalled = false;
+    const state = await authorizeAndApplyProfile(formDataFrom({ userId: "u-2", profile: "edicion" }), {
+      readUser: async () => STAFF,
+      updateRoleFn: async () => {
+        roleCalled = true;
+        return { ok: true as const, value: safeUserFixture() };
+      },
+      updateAccessFn: async () => {
+        accessCalled = true;
+        return { ok: true as const, value: safeUserFixture() };
+      },
+    });
+    assert.equal(roleCalled, false);
+    assert.equal(accessCalled, false);
+    assert.equal(state.status, "error");
+  });
+
+  it("applies Admin with role only", async () => {
+    const roles: string[] = [];
+    let accessCalled = false;
+    const state = await authorizeAndApplyProfile(formDataFrom({ userId: "u-2", profile: "admin" }), {
+      readUser: async () => ADMIN,
+      updateRoleFn: async (id, role) => {
+        roles.push(role);
+        return { ok: true as const, value: safeUserFixture({ id, role }) };
+      },
+      updateAccessFn: async () => {
+        accessCalled = true;
+        return { ok: true as const, value: safeUserFixture() };
+      },
+    });
+    assert.deepEqual(roles, ["ADMIN"]);
+    assert.equal(accessCalled, false);
+    assert.equal(state.status, "success");
+  });
+
+  it("applies Consulta as STAFF with modules and empty permissions", async () => {
+    const roles: string[] = [];
+    const access = { modules: [] as string[], permissions: [] as string[] };
+    const state = await authorizeAndApplyProfile(formDataFrom({ userId: "u-2", profile: "consulta" }), {
+      readUser: async () => ADMIN,
+      updateRoleFn: async (_id, role) => {
+        roles.push(role);
+        return { ok: true as const, value: safeUserFixture({ role }) };
+      },
+      updateAccessFn: async (_id, input) => {
+        access.modules = [...(input.modules ?? [])];
+        access.permissions = [...(input.permissions ?? [])];
+        return { ok: true as const, value: safeUserFixture() };
+      },
+    });
+    assert.deepEqual(roles, ["STAFF"]);
+    assert.deepEqual(access.modules, [...TOGGLEABLE_MODULES]);
+    assert.deepEqual(access.permissions, []);
+    assert.equal(state.status, "success");
+  });
+
+  it("applies Edición with every write permission", async () => {
+    const access = { modules: [] as string[], permissions: [] as string[] };
+    const state = await authorizeAndApplyProfile(formDataFrom({ userId: "u-2", profile: "edicion" }), {
+      readUser: async () => ADMIN,
+      updateRoleFn: async (_id, role) => ({
+        ok: true as const,
+        value: safeUserFixture({ role }),
+      }),
+      updateAccessFn: async (_id, input) => {
+        access.modules = [...(input.modules ?? [])];
+        access.permissions = [...(input.permissions ?? [])];
+        return { ok: true as const, value: safeUserFixture() };
+      },
+    });
+    assert.deepEqual(access.modules, [...TOGGLEABLE_MODULES]);
+    assert.deepEqual(access.permissions, [...ALL_PERMISSIONS]);
+    assert.equal(state.status, "success");
   });
 });

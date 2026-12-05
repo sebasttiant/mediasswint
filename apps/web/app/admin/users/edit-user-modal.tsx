@@ -1,20 +1,28 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, KeyRound, Lock, User } from "lucide-react";
+
+import { suggestAccessProfileId, type AccessProfileId } from "@/lib/access/profiles";
 
 import { AdminDrawer } from "../../_components/ui/admin-drawer";
 import { Badge } from "../../_components/ui/badge";
 
 import {
+  applyUserProfileAction,
   setUserActiveAction,
   updateUserFullNameAction,
   updateUserPasswordAction,
-  updateUserRoleAction,
 } from "./actions";
-import { INITIAL_USER_ACTION_STATE, type UserActionState } from "./user-actions-core";
-import { roleBadgeVariant, statusBadgeVariant, type UsersRow } from "./users-view";
+import { ProfilePicker } from "./profile-picker";
 import { UserAccessForm } from "./user-access-form";
+import { INITIAL_USER_ACTION_STATE, type UserActionState } from "./user-actions-core";
+import {
+  profileBadgeVariant,
+  profileLabelForRow,
+  statusBadgeVariant,
+  type UsersRow,
+} from "./users-view";
 
 function Feedback({ state }: { state: UserActionState }) {
   if (state.status === "idle" || !state.message) return null;
@@ -22,7 +30,7 @@ function Feedback({ state }: { state: UserActionState }) {
   return (
     <p
       role={isError ? "alert" : "status"}
-      className={`mt-2 flex items-center gap-1.5 text-xs font-medium ${
+      className={`mt-2 flex items-center gap-1.5 text-sm font-medium ${
         isError ? "text-red-600" : "text-emerald-600"
       }`}
     >
@@ -32,25 +40,32 @@ function Feedback({ state }: { state: UserActionState }) {
   );
 }
 
-const LABEL_CLASS = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
+const LABEL_CLASS = "block text-sm font-medium text-slate-600";
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-brand/40 focus:ring-2 focus:ring-brand/10 disabled:opacity-60";
+  "h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-brand/40 focus:ring-2 focus:ring-brand/10 disabled:opacity-60";
 const SUBMIT_CLASS =
-  "inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.22)] transition hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 border-b border-slate-100 pb-6 last:border-b-0 last:pb-0">
-      <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+    <section className="space-y-3">
+      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
       {children}
     </section>
   );
 }
 
-/**
- * Edit user in a full-height admin drawer: identity, password, role, access and
- * status with room to breathe. Server Actions still re-check ADMIN.
- */
+function initialProfile(user: UsersRow | null): AccessProfileId {
+  if (!user) return "edicion";
+  return (
+    suggestAccessProfileId({
+      role: user.role,
+      modules: user.accessModules,
+      permissions: user.accessPermissions,
+    }) ?? "edicion"
+  );
+}
+
 export function EditUserModal({
   user,
   isCurrentUser,
@@ -60,6 +75,8 @@ export function EditUserModal({
   isCurrentUser: boolean;
   onClose: () => void;
 }) {
+  const profileFormRef = useRef<HTMLFormElement>(null);
+
   const [nameState, nameAction, namePending] = useActionState(
     updateUserFullNameAction,
     INITIAL_USER_ACTION_STATE,
@@ -68,8 +85,8 @@ export function EditUserModal({
     updateUserPasswordAction,
     INITIAL_USER_ACTION_STATE,
   );
-  const [roleState, roleAction, rolePending] = useActionState(
-    updateUserRoleAction,
+  const [profileState, profileAction, profilePending] = useActionState(
+    applyUserProfileAction,
     INITIAL_USER_ACTION_STATE,
   );
   const [activeState, activeAction, activePending] = useActionState(
@@ -79,40 +96,62 @@ export function EditUserModal({
 
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
-  const [role, setRole] = useState<"STAFF" | "ADMIN">(user?.role ?? "STAFF");
+  const [profileId, setProfileId] = useState<AccessProfileId>(() => initialProfile(user));
 
   const displayName = user?.fullName ?? user?.email ?? "";
   const passwordReady =
     password.length >= 8 && passwordConfirm.length >= 8 && password === passwordConfirm;
 
+  function selectProfile(id: AccessProfileId) {
+    setProfileId(id);
+    queueMicrotask(() => profileFormRef.current?.requestSubmit());
+  }
+
   return (
     <AdminDrawer
       open={user !== null}
       onClose={onClose}
-      title={displayName || "Editar usuario"}
-      eyebrow={isCurrentUser ? "Tu cuenta" : "Usuarios"}
+      title={displayName || "Editar"}
       description={user?.email}
       size="lg"
     >
       {user ? (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={roleBadgeVariant(user.role)}>
-              {user.role === "ADMIN" ? "Admin" : "Staff"}
-            </Badge>
+            <Badge variant={profileBadgeVariant(user)}>{profileLabelForRow(user)}</Badge>
             <Badge variant={statusBadgeVariant(user.isActive)}>{user.statusLabel}</Badge>
             {isCurrentUser ? <Badge variant="info">Vos</Badge> : null}
           </div>
 
-          <Section title="Datos">
+          <Section title="Perfil">
+            <form
+              ref={profileFormRef}
+              action={profileAction}
+              aria-label={`Perfil de ${displayName}`}
+              className="space-y-2"
+            >
+              <input type="hidden" name="userId" value={user.id} />
+              <ProfilePicker
+                value={profileId}
+                onChange={selectProfile}
+                disabled={profilePending}
+              />
+              <Feedback state={profileState} />
+            </form>
+          </Section>
+
+          {user.role === "STAFF" && profileId !== "admin" ? (
+            <Section title="Menú">
+              <UserAccessForm user={user} displayName={displayName} />
+            </Section>
+          ) : null}
+
+          <Section title="Nombre">
             <form action={nameAction} aria-label={`Editar nombre de ${displayName}`} className="space-y-3">
               <input type="hidden" name="userId" value={user.id} />
-              <label htmlFor="edit-user-fullName" className={LABEL_CLASS}>
-                Nombre completo
-              </label>
               <div className="relative">
                 <User
-                  size={16}
+                  size={15}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
                 />
@@ -125,10 +164,11 @@ export function EditUserModal({
                   autoComplete="name"
                   defaultValue={user.fullName ?? ""}
                   className={INPUT_CLASS}
+                  aria-label="Nombre"
                 />
               </div>
               <button type="submit" disabled={namePending} className={SUBMIT_CLASS}>
-                {namePending ? "Guardando…" : "Guardar nombre"}
+                {namePending ? "…" : "Guardar"}
               </button>
               <Feedback state={nameState} />
             </form>
@@ -137,7 +177,6 @@ export function EditUserModal({
           <Section title="Contraseña">
             <form action={passwordAction} aria-label={`Cambiar contraseña de ${displayName}`} className="space-y-3">
               <input type="hidden" name="userId" value={user.id} />
-              <p className="text-sm text-slate-500">Vacío = no cambiar. Mínimo 8 caracteres.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="edit-user-password" className={LABEL_CLASS}>
@@ -145,7 +184,7 @@ export function EditUserModal({
                   </label>
                   <div className="relative">
                     <Lock
-                      size={16}
+                      size={15}
                       className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                       aria-hidden="true"
                     />
@@ -155,7 +194,7 @@ export function EditUserModal({
                       type="password"
                       minLength={8}
                       autoComplete="new-password"
-                      placeholder="Nueva contraseña"
+                      placeholder="Nueva"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       className={INPUT_CLASS}
@@ -168,7 +207,7 @@ export function EditUserModal({
                   </label>
                   <div className="relative">
                     <KeyRound
-                      size={16}
+                      size={15}
                       className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                       aria-hidden="true"
                     />
@@ -187,85 +226,36 @@ export function EditUserModal({
                 </div>
               </div>
               {passwordConfirm.length > 0 && password !== passwordConfirm ? (
-                <p role="alert" className="text-xs font-medium text-red-600">
-                  Las contraseñas no coinciden.
+                <p role="alert" className="text-sm font-medium text-red-600">
+                  No coinciden
                 </p>
               ) : null}
               <button type="submit" disabled={passwordPending || !passwordReady} className={SUBMIT_CLASS}>
-                {passwordPending ? "Actualizando…" : "Cambiar contraseña"}
+                {passwordPending ? "…" : "Cambiar"}
               </button>
               <Feedback state={passwordState} />
             </form>
           </Section>
 
-          <Section title="Tipo de cuenta">
-            <form action={roleAction} aria-label={`Cambiar rol de ${displayName}`} className="space-y-3">
-              <input type="hidden" name="userId" value={user.id} />
-              <input type="hidden" name="role" value={role} />
-              <div
-                role="radiogroup"
-                aria-label="Tipo de cuenta"
-                className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1"
-              >
-                {(
-                  [
-                    { value: "STAFF" as const, label: "Staff" },
-                    { value: "ADMIN" as const, label: "Admin" },
-                  ] as const
-                ).map((option) => {
-                  const active = role === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      disabled={rolePending}
-                      onClick={() => setRole(option.value)}
-                      className={`rounded-lg px-3 py-2.5 text-center text-sm font-bold transition-colors ${
-                        active
-                          ? "bg-white text-brand shadow-sm ring-1 ring-brand/20"
-                          : "text-slate-600 hover:bg-white/70"
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-sm text-slate-500">
-                {role === "ADMIN"
-                  ? "Control total: usuarios, auditoría y todos los módulos."
-                  : "Staff: solo los módulos y acciones que marques abajo."}
-              </p>
-              <button type="submit" disabled={rolePending} className={SUBMIT_CLASS}>
-                {rolePending ? "Guardando…" : "Guardar tipo"}
-              </button>
-              <Feedback state={roleState} />
-            </form>
-          </Section>
-
-          {user.role === "STAFF" || role === "STAFF" ? (
-            <Section title="Acceso">
-              <UserAccessForm user={user} displayName={displayName} />
-            </Section>
-          ) : null}
-
           <Section title="Estado">
-            <form action={activeAction} aria-label={`Cambiar estado de ${displayName}`} className="space-y-3">
+            <form action={activeAction} aria-label={`Cambiar estado de ${displayName}`}>
               <input type="hidden" name="userId" value={user.id} />
               <input type="hidden" name="isActive" value={String(!user.isActive)} />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-500">
-                  {user.isActive ? "Puede iniciar sesión." : "Cuenta deshabilitada."}
-                </p>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-slate-300"}`}
+                    aria-hidden="true"
+                  />
+                  {user.isActive ? "Activo" : "Inactivo"}
+                </span>
                 <button
                   type="submit"
                   disabled={activePending}
-                  className={`inline-flex h-10 items-center justify-center rounded-xl border px-4 text-sm font-semibold transition-colors disabled:opacity-60 ${
+                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-sm font-semibold transition disabled:opacity-60 ${
                     user.isActive
-                      ? "border-red-200 text-red-600 hover:bg-red-50"
-                      : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      ? "border-red-200 bg-white text-red-600 hover:bg-red-50"
+                      : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
                   }`}
                 >
                   {user.isActive ? "Desactivar" : "Activar"}

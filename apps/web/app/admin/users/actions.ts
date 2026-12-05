@@ -7,6 +7,7 @@ import { getSessionCookieName, requireActiveUserFromRequest } from "@/lib/auth";
 import { setUserActive, updateUserAccess, updateUserFullName, updateUserPassword, updateUserRole } from "@/lib/users";
 
 import {
+  authorizeAndApplyProfile,
   authorizeAndSetActive,
   authorizeAndUpdateAccess,
   authorizeAndUpdateFullName,
@@ -88,6 +89,21 @@ export async function updateUserAccessAction(
 ): Promise<UserActionState> {
   const state = await authorizeAndUpdateAccess(formData, {
     readUser: readActiveUser,
+    updateAccessFn: (id, input, actorUserId) => updateUserAccess(id, input, actorUserId),
+  });
+  if (state.status === "success") {
+    revalidatePath("/admin/users");
+  }
+  return state;
+}
+
+export async function applyUserProfileAction(
+  _prevState: UserActionState,
+  formData: FormData,
+): Promise<UserActionState> {
+  const state = await authorizeAndApplyProfile(formData, {
+    readUser: readActiveUser,
+    updateRoleFn: updateUserRole,
     updateAccessFn: (id, input, actorUserId) => updateUserAccess(id, input, actorUserId),
   });
   if (state.status === "success") {

@@ -4,6 +4,7 @@ import {
   TOGGLEABLE_MODULES,
   parseAccessOverride,
 } from "@/lib/access/policy";
+import { applyAccessProfile, findAccessProfile } from "@/lib/access/profiles";
 import type { SafeUser, UpdateAccessResult, UserAccessUpdate } from "@/lib/users";
 import {
   parseUpdateUserFullNameInput,
@@ -247,6 +248,56 @@ export async function authorizeAndUpdateAccess(
 
   return {
     status: "success",
-    message: mode === "inherit" ? "Acceso restablecido al perfil." : "Acceso actualizado.",
+    message: "Listo",
   };
+}
+
+/**
+ * Apply a named profile (Consulta / Edición / Admin) in one step: sets role and,
+ * for STAFF presets, stores the exact module/permission lists. No separate
+ * Staff/Admin UI — the profile is the account type.
+ */
+export async function authorizeAndApplyProfile(
+  formData: FormData,
+  deps: {
+    readUser: () => Promise<ActionActor>;
+    updateRoleFn: UpdateRoleFn;
+    updateAccessFn: UpdateAccessFn;
+  },
+): Promise<UserActionState> {
+  const actor = await deps.readUser();
+  if (!resolveAdminAccess(actor).allowed || !actor) {
+    return { status: "error", message: "No tenés permisos para esta acción." };
+  }
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  const profileId = String(formData.get("profile") ?? "").trim();
+  const profile = findAccessProfile(profileId);
+  if (!userId || !profile) {
+    return { status: "error", message: "Datos inválidos." };
+  }
+
+  const roleResult = await deps.updateRoleFn(userId, profile.role, actor.id);
+  if (!roleResult.ok) {
+    return { status: "error", message: mapMutationError(roleResult.error) };
+  }
+
+  if (profile.role === "ADMIN") {
+    return { status: "success", message: "Listo" };
+  }
+
+  const applied = applyAccessProfile(profile.id);
+  const accessResult = await deps.updateAccessFn(
+    userId,
+    {
+      modules: applied.modules === null ? [...TOGGLEABLE_MODULES] : applied.modules,
+      permissions: applied.permissions === null ? [...ALL_PERMISSIONS] : applied.permissions,
+    },
+    actor.id,
+  );
+  if (!accessResult.ok) {
+    return { status: "error", message: mapMutationError(accessResult.error) };
+  }
+
+  return { status: "success", message: "Listo" };
 }
