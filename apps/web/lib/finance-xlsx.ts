@@ -96,7 +96,8 @@ const DAILY_COLUMNS: ReadonlyArray<{
   { header: "Recl. R", key: "reclamadoR", money: true, fill: GROUP_COLORS.reclamados },
   { header: "Total Reclamados", key: "totalReclamados", money: true, fill: GROUP_COLORS.reclamados, strong: true },
   { header: "Efectivo", key: "efectivo", money: true, fill: GROUP_COLORS.efectivo },
-  { header: "Transferencia", key: "transferencias", money: true, fill: GROUP_COLORS.bancos },
+  { header: "Bancolombia", key: "bancolombia", money: true, fill: GROUP_COLORS.bancos },
+  { header: "Otras transferencias", key: "transferencias", money: true, fill: GROUP_COLORS.bancos },
   { header: "BOLD", key: "bold", money: true, fill: GROUP_COLORS.bancos },
   { header: "Tarjeta débito", key: "tarjetaDebito", money: true, fill: GROUP_COLORS.bancos },
   { header: "Tarjeta crédito", key: "tarjetaCredito", money: true, fill: GROUP_COLORS.bancos },
@@ -113,13 +114,13 @@ const DAILY_GROUPS: ReadonlyArray<{ label: string; from: number; to: number; fil
   { label: "Abonos", from: 2, to: 5, fill: GROUP_COLORS.abonos },
   { label: "Reclamados", from: 6, to: 8, fill: GROUP_COLORS.reclamados },
   { label: "Caja física", from: 9, to: 9, fill: GROUP_COLORS.efectivo },
-  { label: "Bancos / electrónicos", from: 10, to: 15, fill: GROUP_COLORS.bancos },
-  { label: "Conciliación", from: 16, to: 20, fill: GROUP_COLORS.conciliacion },
+  { label: "Bancos / electrónicos", from: 10, to: 16, fill: GROUP_COLORS.bancos },
+  { label: "Conciliación", from: 17, to: 21, fill: GROUP_COLORS.conciliacion },
 ];
 
 function buildSummarySheet(wb: ExcelJS.Workbook, model: CashboxReportModel): void {
   const sheet = wb.addWorksheet("Resumen");
-  // Freeze the title row and the Fecha column. The daily table is 20 columns wide, so a
+  // Freeze the title row and the Fecha column. The daily table is 21 columns wide, so a
   // frozen date column keeps each row identifiable when scrolling right; a fixed-row split
   // (the old ySplit:22) froze arbitrary mid-summary rows and broke as the layout shifted.
   sheet.views = [{ state: "frozen", xSplit: 1, ySplit: 1 }];
@@ -145,9 +146,10 @@ function buildSummarySheet(wb: ExcelJS.Workbook, model: CashboxReportModel): voi
     { width: 16 },
     { width: 16 },
     { width: 16 },
+    { width: 16 },
   ];
 
-  sheet.mergeCells("A1:T1");
+  sheet.mergeCells("A1:U1");
   const title = sheet.getCell("A1");
   title.value = "Caja y Finanzas - Reporte";
   title.fill = TITLE_FILL;

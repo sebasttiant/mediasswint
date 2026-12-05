@@ -92,7 +92,8 @@ const DETAIL_HEADERS: ReadonlyArray<{
   { label: "Recl. 1 Vez", key: "reclamadoPrimeraVez", bg: CASHBOX_COLORS.reclamados },
   { label: "Recl. R", key: "reclamadoR", bg: CASHBOX_COLORS.reclamados },
   { label: "Total Reclamados", key: "totalReclamados", bg: CASHBOX_COLORS.reclamados, strong: true },
-  { label: "Transferencia", key: "transferencias", bg: CASHBOX_COLORS.bancos },
+  { label: "Bancolombia", key: "bancolombia", bg: CASHBOX_COLORS.bancos },
+  { label: "Otras transferencias", key: "transferencias", bg: CASHBOX_COLORS.bancos },
   { label: "BOLD", key: "bold", bg: CASHBOX_COLORS.bancos },
   { label: "Tarjeta débito", key: "tarjetaDebito", bg: CASHBOX_COLORS.bancos },
   { label: "Tarjeta crédito", key: "tarjetaCredito", bg: CASHBOX_COLORS.bancos },
@@ -110,7 +111,7 @@ const DETAIL_HEADERS: ReadonlyArray<{
 const DETAIL_GROUPS: ReadonlyArray<{ label: string; span: number; bg?: string }> = [
   { label: "Abonos", span: 4, bg: CASHBOX_COLORS.abonos },
   { label: "Reclamados", span: 3, bg: CASHBOX_COLORS.reclamados },
-  { label: "Bancos / electrónicos", span: 5, bg: CASHBOX_COLORS.bancos },
+  { label: "Bancos / electrónicos", span: 6, bg: CASHBOX_COLORS.bancos },
   { label: "Otros", span: 1 },
   { label: "Conciliación", span: 5 },
 ];
@@ -142,7 +143,7 @@ export function FinanceClient({
       />
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
           No hay movimientos en el rango seleccionado ({formatDate(range.from)} – {formatDate(range.to)}).
           Probá ampliar el rango de fechas. Los abonos anteriores a este módulo no se incluyen porque no
           tienen método ni fecha confiable.
@@ -173,9 +174,9 @@ export function FinanceClient({
 // under one heading so it reads as an action panel, not as the top of the screen.
 function RegisterForms({ today }: { today: string }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3">
-        <h2 className="text-sm font-semibold text-slate-700">Registrar en caja</h2>
+        <h2 className="text-base font-bold text-slate-900">Registrar en caja</h2>
         <p className="text-xs text-slate-400">
           Cargá un egreso o el efectivo realmente contado del día. Se reflejan en la conciliación de arriba.
         </p>
@@ -225,10 +226,10 @@ function CashboxFilters({
   ];
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-700">Filtrar por fecha</h2>
+          <h2 className="text-base font-bold text-slate-900">Filtrar por fecha</h2>
           <p className="text-xs text-slate-400">
             El rango afecta el resumen, la conciliación y el detalle diario.
           </p>
@@ -237,13 +238,13 @@ function CashboxFilters({
           {isPending && <span className="text-xs font-medium text-brand">Actualizando…</span>}
           <a
             href={buildExportHref(range, movementFilters, "xlsx")}
-            className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+            className="inline-flex h-9 items-center rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
           >
             Exportar Excel
           </a>
           <a
             href={buildExportHref(range, movementFilters, "pdf")}
-            className="rounded-md border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+            className="inline-flex h-9 items-center rounded-lg border border-sky-300 bg-sky-50 px-3.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
           >
             Exportar PDF
           </a>
@@ -260,7 +261,7 @@ function CashboxFilters({
                 type="button"
                 onClick={() => applyRange(preset.from, preset.to)}
                 disabled={isPending}
-                className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                   active
                     ? "border-brand bg-brand/10 text-brand"
                     : "border-slate-300 text-slate-600 hover:bg-slate-50"
@@ -286,7 +287,7 @@ function CashboxFilters({
               value={from}
               max={to}
               onChange={(e) => setFrom(e.target.value)}
-              className="mt-1 block rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="mt-1 block h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </label>
           <label className="block text-xs font-medium text-slate-500">
@@ -296,13 +297,13 @@ function CashboxFilters({
               value={to}
               min={from}
               onChange={(e) => setTo(e.target.value)}
-              className="mt-1 block rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="mt-1 block h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </label>
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md bg-brand px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
           >
             Aplicar
           </button>
@@ -342,11 +343,11 @@ function MovementDetailSection({
   const listedTotal = Math.round(movements.reduce((sum, m) => sum + m.amount, 0) * 100) / 100;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-3 py-3 sm:px-4">
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-700">Detalle de movimientos</h2>
+            <h2 className="text-base font-bold text-slate-900">Detalle de movimientos</h2>
             <p className="text-xs text-slate-400">
               Acotado por el rango de fecha de arriba. Método y paciente filtran{" "}
               <strong>solo este detalle</strong>, no la conciliación diaria.
@@ -367,7 +368,7 @@ function MovementDetailSection({
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="mt-1 block rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="mt-1 block h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             >
               <option value="">Todos</option>
               {PAYMENT_METHODS.map((m) => (
@@ -384,13 +385,13 @@ function MovementDetailSection({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nombre o documento"
-              className="mt-1 block rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="mt-1 block h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </label>
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md bg-brand px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
           >
             Aplicar
           </button>
@@ -403,7 +404,7 @@ function MovementDetailSection({
                 apply("", "");
               }}
               disabled={isPending}
-              className="rounded-md border border-slate-300 px-4 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Limpiar
             </button>
@@ -435,7 +436,7 @@ function MovementDetailTable({ movements }: { movements: PaymentMovementDetail[]
       <table className="min-w-[48rem] w-full border-collapse text-xs sm:text-sm">
         <caption className="sr-only">Detalle de movimientos por paciente, método y monto</caption>
         <thead>
-          <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <th scope="col" className="px-3 py-2">Fecha</th>
             <th scope="col" className="px-3 py-2">Paciente</th>
             <th scope="col" className="px-3 py-2">Método</th>
@@ -513,9 +514,9 @@ function CashboxReconciliationSummary({
   countsByDay: Map<string, CashCountDetail>;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3">
-        <h2 className="text-sm font-semibold text-slate-700">Resumen de conciliación</h2>
+        <h2 className="text-base font-bold text-slate-900">Resumen de conciliación</h2>
         <p className="text-xs text-slate-500">
           Lectura rápida de la caja en efectivo: esperado, egresos, neto, real contado y diferencia.
         </p>
@@ -529,7 +530,7 @@ function CashboxReconciliationSummary({
 
       <div className="grid gap-3">
         {rows.map((row) => (
-          <article key={row.date} className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+          <article key={row.date} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-700">{formatDate(row.date)}</h3>
@@ -540,7 +541,7 @@ function CashboxReconciliationSummary({
                 )}
               </div>
               <span
-                className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-sm font-bold ${diferenciaBadgeClass(row.diferencia)}`}
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-bold ${diferenciaBadgeClass(row.diferencia)}`}
               >
                 {row.diferencia === null ? (
                   "Diferencia pendiente"
@@ -611,7 +612,7 @@ function ChainCell({
   const isPending = value === null && pendingWhenNull;
   return (
     <div
-      className={`min-w-[min(100%,8rem)] flex-1 rounded-md border px-3 py-2 ${
+      className={`min-w-[min(100%,8rem)] flex-1 rounded-xl border px-3.5 py-2.5 ${
         highlight
           ? "border-amber-200 bg-amber-50"
           : emphasis
@@ -625,7 +626,7 @@ function ChainCell({
       ) : (
         <p
           className={`mt-1 tabular-nums ${
-            highlight || emphasis ? "text-base font-bold text-slate-900" : "text-sm font-semibold text-slate-700"
+            highlight || emphasis ? "text-base font-bold text-slate-900" : "text-base font-bold text-slate-900"
           }`}
         >
           {formatCurrency(value)}
@@ -648,11 +649,11 @@ function ChainOperator({ symbol, muted }: { symbol: string; muted?: boolean }) {
 
 function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-3 py-3 sm:px-4">
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-700">Detalle completo</h2>
+            <h2 className="text-base font-bold text-slate-900">Detalle completo</h2>
             <p className="text-xs text-slate-400">
               Abonos, reclamados, bancos, egresos y conciliación por día.
             </p>
@@ -754,9 +755,9 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
 function ExpensesAuditSection({ expenses }: { expenses: ExpenseDetail[] }) {
   const total = Math.round(expenses.reduce((sum, e) => sum + e.amount, 0) * 100) / 100;
   return (
-    <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-3 py-3 sm:px-4">
-        <h2 className="text-sm font-semibold text-slate-700">Detalle de egresos</h2>
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5">
+        <h2 className="text-base font-bold text-slate-900">Detalle de egresos</h2>
         <p className="text-xs text-slate-400">
           Desglose de los egresos sumados en la conciliación diaria. Acotado por el rango de fecha;
           no cambia los totales de caja.
@@ -843,8 +844,8 @@ function ExpenseForm({ today }: { today: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-      <h2 className="mb-3 text-sm font-semibold text-slate-700">Registrar egreso</h2>
+    <form onSubmit={onSubmit} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+      <h2 className="mb-3 text-base font-bold text-slate-900">Registrar egreso</h2>
       <div className="space-y-2">
         <label className="block text-xs font-medium text-slate-500">
           Fecha
@@ -853,7 +854,7 @@ function ExpenseForm({ today }: { today: string }) {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="block text-xs font-medium text-slate-500">
@@ -866,7 +867,7 @@ function ExpenseForm({ today }: { today: string }) {
             onChange={(e) => setAmount(e.target.value)}
             placeholder="ej: 50000"
             required
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="block text-xs font-medium text-slate-500">
@@ -877,7 +878,7 @@ function ExpenseForm({ today }: { today: string }) {
             onChange={(e) => setConcept(e.target.value)}
             placeholder="ej: Pago proveedor"
             required
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="block text-xs font-medium text-slate-500">
@@ -886,14 +887,14 @@ function ExpenseForm({ today }: { today: string }) {
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         {error && <p className="text-xs text-red-600">{error}</p>}
         <button
           type="submit"
           disabled={saving || !amount || !concept}
-          className="w-full rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="w-full h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
         >
           {saving ? "Registrando…" : "Registrar egreso"}
         </button>
@@ -934,8 +935,8 @@ function CashCountForm({ today }: { today: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-      <h2 className="mb-3 text-sm font-semibold text-slate-700">Registrar real contado</h2>
+    <form onSubmit={onSubmit} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+      <h2 className="mb-3 text-base font-bold text-slate-900">Registrar real contado</h2>
       <div className="space-y-2">
         <label className="block text-xs font-medium text-slate-500">
           Fecha
@@ -944,7 +945,7 @@ function CashCountForm({ today }: { today: string }) {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="block text-xs font-medium text-slate-500">
@@ -957,7 +958,7 @@ function CashCountForm({ today }: { today: string }) {
             onChange={(e) => setCountedAmount(e.target.value)}
             placeholder="ej: 920000"
             required
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="block text-xs font-medium text-slate-500">
@@ -966,14 +967,14 @@ function CashCountForm({ today }: { today: string }) {
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         {error && <p className="text-xs text-red-600">{error}</p>}
         <button
           type="submit"
           disabled={saving || countedAmount === ""}
-          className="w-full rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="w-full h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
         >
           {saving ? "Guardando…" : "Guardar real contado"}
         </button>

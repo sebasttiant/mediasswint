@@ -25,6 +25,7 @@ export type CashboxReportTotals = {
   totalAbonos: number;
   totalReclamados: number;
   efectivo: number;
+  bancolombia: number;
   transferencias: number;
   bold: number;
   tarjetaDebito: number;
@@ -96,7 +97,8 @@ export function buildCashboxReportModel(input: BuildReportInput): CashboxReportM
 
   const totalsByMethod: MethodTotal[] = [
     { method: "EFECTIVO" as const, total: sum(rows, (r) => r.efectivo) },
-    { method: "TRANSFERENCIA" as const, total: sum(rows, (r) => r.transferencias) },
+    // Bancolombia is a transfer too; the method total keeps every transfer together.
+    { method: "TRANSFERENCIA" as const, total: sum(rows, (r) => r.bancolombia + r.transferencias) },
     { method: "BOLD" as const, total: sum(rows, (r) => r.bold) },
     { method: "TARJETA_DEBITO" as const, total: sum(rows, (r) => r.tarjetaDebito) },
     { method: "TARJETA_CREDITO" as const, total: sum(rows, (r) => r.tarjetaCredito) },
@@ -110,6 +112,7 @@ export function buildCashboxReportModel(input: BuildReportInput): CashboxReportM
     totalAbonos: sum(rows, (r) => r.totalAbonos),
     totalReclamados: sum(rows, (r) => r.totalReclamados),
     efectivo: sum(rows, (r) => r.efectivo),
+    bancolombia: sum(rows, (r) => r.bancolombia),
     transferencias: sum(rows, (r) => r.transferencias),
     bold: sum(rows, (r) => r.bold),
     tarjetaDebito: sum(rows, (r) => r.tarjetaDebito),

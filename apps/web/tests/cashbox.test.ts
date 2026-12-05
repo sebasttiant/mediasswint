@@ -84,6 +84,24 @@ describe("buildDailyCashbox — method buckets and Total Bancos", () => {
   });
 });
 
+describe("buildDailyCashbox — Bancolombia split", () => {
+  it("routes Bancolombia transfers to their own column and keeps other transfers in Transferencia", () => {
+    const [row] = buildDailyCashbox(
+      [
+        movement({ amount: 100, method: "TRANSFERENCIA", bank: "BANCOLOMBIA" }),
+        movement({ amount: 40, method: "TRANSFERENCIA", bank: "NEQUI" }),
+        movement({ amount: 30, method: "TRANSFERENCIA", bank: null }),
+      ],
+      [],
+      [],
+    );
+
+    assert.equal(row.bancolombia, 100);
+    assert.equal(row.transferencias, 70);
+    assert.equal(row.totalBancos, 170);
+  });
+});
+
 describe("buildDailyCashbox — cashbox formulas", () => {
   it("computes Venta Bruta = Total Abonos + Total Reclamados - Total Bancos - Otros (== Efectivo)", () => {
     const [row] = buildDailyCashbox(
