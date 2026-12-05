@@ -42,13 +42,28 @@ function safeUserFixture(overrides: Partial<SafeUser> = {}): SafeUser {
   };
 }
 
-function formDataFrom(fields: Record<string, string>): FormData {
+function formDataFrom(
+  fields: Record<string, string>,
+  multi?: Record<string, readonly string[]>,
+): FormData {
   const formData = new FormData();
   for (const [key, value] of Object.entries(fields)) {
     formData.set(key, value);
   }
+  if (multi) {
+    for (const [key, values] of Object.entries(multi)) {
+      for (const value of values) {
+        formData.append(key, value);
+      }
+    }
+  }
   return formData;
 }
+
+const LECTURA_ACCESS = {
+  module: ["patients", "operations", "finance"] as const,
+  permission: [] as const,
+};
 
 const VALID_FIELDS = {
   email: "new@example.com",
@@ -103,7 +118,7 @@ describe("submitCreateUser", () => {
     assert.ok(state.errors.some((error) => error.field === "passwordConfirm"));
   });
 
-  it("applies Lectura access overrides after create via updateAccessFn", async () => {
+  it("applies exactly the checked modules/permissions after create", async () => {
     const created = safeUserFixture({ id: "created-lectura" });
     const accessCalls: Array<{
       userId: string;
@@ -113,7 +128,7 @@ describe("submitCreateUser", () => {
     }> = [];
 
     const state = await submitCreateUser(
-      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }),
+      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }, LECTURA_ACCESS),
       async (input) => {
         assert.equal(input.role, "STAFF");
         return { ok: true as const, value: created };
@@ -136,9 +151,8 @@ describe("submitCreateUser", () => {
     assert.equal(accessCalls.length, 1);
     assert.equal(accessCalls[0]!.userId, "created-lectura");
     assert.equal(accessCalls[0]!.actorUserId, "admin-1");
-    assert.ok(Array.isArray(accessCalls[0]!.modules));
+    assert.deepEqual(accessCalls[0]!.modules, ["patients", "operations", "finance"]);
     assert.deepEqual(accessCalls[0]!.permissions, []);
-    assert.ok(!(accessCalls[0]!.modules as string[]).includes("admin"));
   });
 
   it("skips updateAccessFn when profile is admin", async () => {
@@ -162,9 +176,9 @@ describe("submitCreateUser", () => {
     assert.equal(accessCalled, false);
   });
 
-  it("reports a form error when Lectura access application fails after create", async () => {
+  it("reports a form error when checked access application fails after create", async () => {
     const state = await submitCreateUser(
-      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }),
+      formDataFrom({ ...VALID_FIELDS, profile: "lectura" }, LECTURA_ACCESS),
       async () => ({ ok: true as const, value: safeUserFixture({ id: "orphan" }) }),
       {
         actorUserId: "admin-1",
@@ -175,7 +189,27 @@ describe("submitCreateUser", () => {
     assert.equal(state.status, "error");
     const formError = state.errors.find((error) => error.field === "form");
     assert.ok(formError);
-    assert.match(formError!.message, /perfil de acceso/i);
+    assert.match(formError!.message, /acceso marcado/i);
+  });
+
+  it("applies empty module/permission lists when nothing is checked", async () => {
+    const accessCalls: Array<{ modules: unknown; permissions: unknown }> = [];
+    const state = await submitCreateUser(
+      formDataFrom({ ...VALID_FIELDS, profile: "edicion" }),
+      async () => ({ ok: true as const, value: safeUserFixture({ id: "locked-down" }) }),
+      {
+        actorUserId: "admin-1",
+        updateAccessFn: async (_id, access) => {
+          accessCalls.push({ modules: access.modules, permissions: access.permissions });
+          return { ok: true as const };
+        },
+      },
+    );
+
+    assert.equal(state.status, "success");
+    assert.equal(accessCalls.length, 1);
+    assert.deepEqual(accessCalls[0]!.modules, []);
+    assert.deepEqual(accessCalls[0]!.permissions, []);
   });
 
   it("maps a CONFLICT result to an email field error", async () => {

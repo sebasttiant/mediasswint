@@ -66,6 +66,14 @@ describe("suggestAccessProfileId", () => {
       suggestAccessProfileId({
         role: "STAFF",
         modules: [...TOGGLEABLE_MODULES],
+        permissions: [...ALL_PERMISSIONS],
+      }),
+      "edicion",
+    );
+    assert.equal(
+      suggestAccessProfileId({
+        role: "STAFF",
+        modules: [...TOGGLEABLE_MODULES],
         permissions: [],
       }),
       "lectura",

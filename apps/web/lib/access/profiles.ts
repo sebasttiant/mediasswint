@@ -93,9 +93,21 @@ export function matchesLecturaPreset(
   return TOGGLEABLE_MODULES.every((id) => modules.includes(id));
 }
 
-/** True when overrides are inherited (null) — the Edición / default STAFF preset. */
+/**
+ * True for the Edición preset: either inherited null/null (legacy) or an explicit
+ * list that grants every toggleable module and every write permission.
+ */
 export function matchesEdicionPreset(modules: unknown, permissions: unknown): boolean {
-  return (modules === null || modules === undefined) && (permissions === null || permissions === undefined);
+  if ((modules === null || modules === undefined) && (permissions === null || permissions === undefined)) {
+    return true;
+  }
+  if (!Array.isArray(modules) || !Array.isArray(permissions)) return false;
+  if (modules.length !== TOGGLEABLE_MODULES.length) return false;
+  if (permissions.length !== ALL_PERMISSIONS.length) return false;
+  return (
+    TOGGLEABLE_MODULES.every((id) => modules.includes(id)) &&
+    ALL_PERMISSIONS.every((permission) => permissions.includes(permission))
+  );
 }
 
 export function suggestAccessProfileId(input: {

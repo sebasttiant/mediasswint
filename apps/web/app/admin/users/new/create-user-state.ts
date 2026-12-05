@@ -1,4 +1,5 @@
-import { applyAccessProfile, findAccessProfile } from "@/lib/access/profiles";
+import { ALL_PERMISSIONS, TOGGLEABLE_MODULES } from "@/lib/access/policy";
+import { findAccessProfile } from "@/lib/access/profiles";
 import type { SafeUser, UserAccessUpdate } from "@/lib/users";
 import {
   parseCreateUserInput,
@@ -86,19 +87,30 @@ export async function submitCreateUser(
     };
   }
 
-  // Lectura (and any future STAFF preset with explicit lists) is applied right
-  // after create so the new user lands with the chosen profile, not STAFF inherit.
-  if (
-    profile &&
-    profile.role === "STAFF" &&
-    (profile.modules !== null || profile.permissions !== null) &&
-    options?.updateAccessFn &&
-    options.actorUserId
-  ) {
-    const applied = applyAccessProfile(profile.id);
+  // STAFF access is exactly the checked modules/permissions — never "inherit = all".
+  if (parsed.value.role === "STAFF" && options?.updateAccessFn && options.actorUserId) {
+    const postedModules = formData.getAll("module").map((value) => String(value));
+    const postedPermissions = formData.getAll("permission").map((value) => String(value));
+    const knownModules = postedModules.every((id) => (TOGGLEABLE_MODULES as readonly string[]).includes(id));
+    const knownPermissions = postedPermissions.every((id) => (ALL_PERMISSIONS as readonly string[]).includes(id));
+    if (!knownModules || !knownPermissions) {
+      return {
+        status: "error",
+        errors: [
+          {
+            field: "form",
+            message: "Usuario creado, pero el acceso marcado no es válido. Editá el usuario.",
+          },
+        ],
+      };
+    }
+
     const accessResult = await options.updateAccessFn(
       result.value.id,
-      { modules: applied.modules, permissions: applied.permissions },
+      {
+        modules: [...new Set(postedModules)],
+        permissions: [...new Set(postedPermissions)],
+      },
       options.actorUserId,
     );
     if (!accessResult.ok) {
@@ -107,7 +119,7 @@ export async function submitCreateUser(
         errors: [
           {
             field: "form",
-            message: "Usuario creado, pero no se pudo aplicar el perfil de acceso. Editá el usuario.",
+            message: "Usuario creado, pero no se pudo aplicar el acceso marcado. Editá el usuario.",
           },
         ],
       };

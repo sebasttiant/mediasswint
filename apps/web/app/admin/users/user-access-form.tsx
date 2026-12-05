@@ -4,12 +4,9 @@ import { useActionState, useState } from "react";
 import { AlertTriangle, CheckCircle2, Lock, RotateCcw } from "lucide-react";
 
 import {
-  ALWAYS_ON_MODULES,
-  MODULE_LABELS,
-  PERMISSION_LABELS,
-  PERMISSION_MODULE,
   TOGGLEABLE_MODULES,
   ALL_PERMISSIONS,
+  PERMISSION_MODULE,
   resolveEffectiveAccess,
   type AccessModuleId,
   type AccessPermission,
@@ -23,15 +20,18 @@ import {
 
 import { Badge } from "../../_components/ui/badge";
 
+import { ModuleAccessChecklist } from "./module-access-checklist";
 import { updateUserAccessAction } from "./actions";
 import { INITIAL_USER_ACTION_STATE, type UserActionState } from "./user-actions-core";
 import type { UsersRow } from "./users-view";
 
 const SUBMIT_CLASS =
-  "inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60";
 const GHOST_CLASS =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:opacity-60";
-const LABEL_CLASS = "text-xs font-semibold uppercase tracking-wide text-slate-600";
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:opacity-60";
+const LABEL_CLASS = "text-xs font-bold uppercase tracking-wide text-slate-600";
+const PROFILE_CHIP =
+  "min-h-14 rounded-xl border px-3.5 py-3 text-left transition-colors disabled:opacity-60";
 
 function Feedback({ state }: { state: UserActionState }) {
   if (state.status === "idle" || !state.message) return null;
@@ -54,75 +54,65 @@ function asIdList<T extends string>(value: unknown, known: readonly T[]): T[] | 
   return value.filter((entry): entry is T => typeof entry === "string" && (known as readonly string[]).includes(entry));
 }
 
+function staffDefaults(): { modules: AccessModuleId[]; permissions: AccessPermission[] } {
+  const defaults = resolveEffectiveAccess("STAFF", null, null);
+  return {
+    modules: defaults.modules.filter((id) => TOGGLEABLE_MODULES.includes(id)),
+    permissions: [...defaults.permissions],
+  };
+}
+
 /**
- * Per-user modules and permissions (ZeroDesk model): the profile gives the defaults;
- * an explicit list replaces them; "Usar perfil" stores NULL to inherit again.
- * Administrators are shown as full access and are not restricted.
+ * Per-user modules and permissions. What is checked is what is saved and granted —
+ * nothing more. Profile chips only pre-fill the checkboxes.
  */
 export function UserAccessForm({ user, displayName }: { user: UsersRow; displayName: string }) {
   const [state, action, pending] = useActionState(updateUserAccessAction, INITIAL_USER_ACTION_STATE);
 
   const storedModules = asIdList<AccessModuleId>(user.accessModules, TOGGLEABLE_MODULES);
   const storedPermissions = asIdList<AccessPermission>(user.accessPermissions, ALL_PERMISSIONS);
-  const inheritedAtStart = storedModules === null && storedPermissions === null;
+  const defaults = staffDefaults();
 
-  const profileDefaults = resolveEffectiveAccess("STAFF", null, null);
-  const [inherit, setInherit] = useState(inheritedAtStart);
-  const [modules, setModules] = useState<AccessModuleId[]>(
-    () => storedModules ?? profileDefaults.modules.filter((id) => TOGGLEABLE_MODULES.includes(id)),
-  );
+  const [modules, setModules] = useState<AccessModuleId[]>(() => storedModules ?? defaults.modules);
   const [permissions, setPermissions] = useState<AccessPermission[]>(
-    () => storedPermissions ?? [...profileDefaults.permissions],
+    () => storedPermissions ?? defaults.permissions,
   );
 
   if (user.role === "ADMIN") {
     return (
       <section aria-label="Acceso del usuario" className="space-y-2">
         <p className={LABEL_CLASS}>Acceso por módulo</p>
-        <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
-          <Lock size={14} aria-hidden="true" className="shrink-0 text-slate-500" />
+        <p className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-semibold text-slate-600">
+          <Lock size={16} aria-hidden="true" className="shrink-0 text-slate-500" />
           Los administradores tienen acceso completo a todos los módulos y permisos.
         </p>
       </section>
     );
   }
 
-  const effective = resolveEffectiveAccess("STAFF", inherit ? null : modules, inherit ? null : permissions);
-
   function toggleModule(id: AccessModuleId) {
-    setInherit(false);
     const turningOff = modules.includes(id);
     setModules(turningOff ? modules.filter((entry) => entry !== id) : [...modules, id]);
-    // Turning a module off also drops its permissions, so the saved state is unambiguous.
     if (turningOff) {
       setPermissions(permissions.filter((perm) => PERMISSION_MODULE[perm] !== id));
     }
   }
 
   function togglePermission(permission: AccessPermission) {
-    setInherit(false);
     setPermissions((current) =>
       current.includes(permission) ? current.filter((entry) => entry !== permission) : [...current, permission],
     );
   }
 
-  function resetToEdicionPreset() {
-    setInherit(true);
-    setModules(profileDefaults.modules.filter((id) => TOGGLEABLE_MODULES.includes(id)));
-    setPermissions([...profileDefaults.permissions]);
-  }
-
   function applyNamedProfile(id: AccessProfileId) {
-    if (id === "admin") {
-      // Role change stays in the Rol section; here we only apply STAFF presets.
-      return;
-    }
+    if (id === "admin") return;
     const applied = applyAccessProfile(id);
     if (applied.modules === null && applied.permissions === null) {
-      resetToEdicionPreset();
+      const next = staffDefaults();
+      setModules(next.modules);
+      setPermissions(next.permissions);
       return;
     }
-    setInherit(false);
     setModules(
       (applied.modules ?? []).filter((moduleId): moduleId is AccessModuleId =>
         TOGGLEABLE_MODULES.includes(moduleId),
@@ -133,16 +123,18 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
 
   const suggested = suggestAccessProfileId({
     role: user.role,
-    modules: inherit ? null : modules,
-    permissions: inherit ? null : permissions,
+    modules,
+    permissions,
   });
 
   const staffProfiles = ACCESS_PROFILES.filter((profile) => profile.id !== "admin");
+  const matchesEdicion = suggested === "edicion";
 
   return (
     <form action={action} aria-label={`Acceso de ${displayName}`} className="space-y-4">
       <input type="hidden" name="userId" value={user.id} />
-      <input type="hidden" name="mode" value={inherit ? "inherit" : "custom"} />
+      {/* Always persist exactly the checked lists — never "inherit = everything". */}
+      <input type="hidden" name="mode" value="custom" />
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -154,12 +146,12 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
           </div>
           <button
             type="button"
-            onClick={resetToEdicionPreset}
-            disabled={pending || inherit}
+            onClick={() => applyNamedProfile("edicion")}
+            disabled={pending || matchesEdicion}
             className={GHOST_CLASS}
           >
-            <RotateCcw size={14} aria-hidden="true" />
-            Edición (por defecto)
+            <RotateCcw size={15} aria-hidden="true" />
+            Edición (todo marcado)
           </button>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -171,7 +163,7 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
                 type="button"
                 disabled={pending}
                 onClick={() => applyNamedProfile(profile.id)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                className={`${PROFILE_CHIP} ${
                   active
                     ? "border-brand/40 bg-brand/5 ring-1 ring-brand/20"
                     : "border-slate-200 bg-white hover:border-slate-300"
@@ -183,94 +175,18 @@ export function UserAccessForm({ user, displayName }: { user: UsersRow; displayN
             );
           })}
         </div>
-        <p className="text-xs text-slate-500">
-          Para el perfil Admin, cambiá el rol arriba a Administrador total. Ese rol no se reduce por módulos.
+        <p className="text-xs font-medium text-slate-600">
+          Solo lo marcado tiene acceso. Lo desmarcado queda fuera del menú y de las acciones.
         </p>
       </div>
 
-      <fieldset disabled={pending} className="space-y-2">
-        <legend className="mb-2 text-xs text-slate-500">Módulos visibles en el menú</legend>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {ALWAYS_ON_MODULES.map((id) => (
-            <li
-              key={id}
-              className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"
-            >
-              <Lock size={14} aria-hidden="true" />
-              {MODULE_LABELS[id]}
-              <span className="ml-auto text-[11px] font-bold uppercase tracking-wide text-emerald-700">siempre</span>
-            </li>
-          ))}
-          {TOGGLEABLE_MODULES.map((id) => {
-            const on = effective.modules.includes(id);
-            return (
-              <li key={id}>
-                <label
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                    on ? "border-brand/30 bg-brand/5 text-slate-900" : "border-slate-200 bg-white text-slate-500"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    name="module"
-                    value={id}
-                    checked={on}
-                    disabled={inherit}
-                    onChange={() => toggleModule(id)}
-                    className="size-4 accent-brand"
-                  />
-                  {MODULE_LABELS[id]}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-
-      <fieldset disabled={pending} className="space-y-2">
-        <legend className="mb-2 text-xs text-slate-500">Permisos de acción</legend>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {ALL_PERMISSIONS.map((permission) => {
-            const moduleOn = effective.modules.includes(PERMISSION_MODULE[permission]);
-            const on = effective.permissions.includes(permission);
-            return (
-              <li key={permission}>
-                <label
-                  className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
-                    !moduleOn
-                      ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-400"
-                      : on
-                        ? "cursor-pointer border-brand/30 bg-brand/5 font-semibold text-slate-900"
-                        : "cursor-pointer border-slate-200 bg-white text-slate-600"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    name="permission"
-                    value={permission}
-                    checked={on}
-                    disabled={inherit || !moduleOn}
-                    onChange={() => togglePermission(permission)}
-                    className="mt-0.5 size-4 accent-brand"
-                  />
-                  <span className="min-w-0">
-                    {PERMISSION_LABELS[permission]}
-                    <span className="block text-xs font-medium text-slate-500">
-                      {MODULE_LABELS[PERMISSION_MODULE[permission]]}
-                      {!moduleOn ? " · módulo apagado" : ""}
-                    </span>
-                  </span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-
-      <p className="text-xs leading-relaxed text-slate-500">
-        Lo que marques se guarda. Un módulo apagado oculta el menú y bloquea sus páginas y permisos. Administración
-        no es delegable: solo la tiene el administrador.
-      </p>
+      <ModuleAccessChecklist
+        modules={modules}
+        permissions={permissions}
+        disabled={pending}
+        onToggleModule={toggleModule}
+        onTogglePermission={togglePermission}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className={SUBMIT_CLASS}>
