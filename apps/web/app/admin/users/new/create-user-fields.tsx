@@ -81,12 +81,18 @@ function accessFromProfile(profileId: AccessProfileId): {
   };
 }
 
+export const CREATE_USER_SUBMIT_CLASS =
+  "inline-flex h-11 w-full items-center justify-center rounded-full bg-brand px-8 text-sm font-bold text-white shadow-[0_10px_24px_rgba(179,3,3,0.28)] transition hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
+
 export function CreateUserFields({
   state,
   isPending,
+  showSubmit = true,
 }: {
   state: CreateUserFormState;
   isPending: boolean;
+  /** False when the caller renders the submit button elsewhere (drawer footer). */
+  showSubmit?: boolean;
 }) {
   const formError = errorFor(state, "form");
   const [profileId, setProfileId] = useState<AccessProfileId>("edicion");
@@ -118,7 +124,7 @@ export function CreateUserFields({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {formError ? (
         <div
           role="alert"
@@ -135,9 +141,9 @@ export function CreateUserFields({
         <ProfilePicker value={profileId} onChange={selectProfile} disabled={isPending} />
       </div>
 
-      <div className="space-y-3">
-        <p className="text-sm font-medium text-slate-600">Datos</p>
+      <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:gap-8">
         <div className="space-y-3">
+          <p className="text-sm font-medium text-slate-600">Datos</p>
           <IconedField
             id="create-user-fullName"
             label="Nombre"
@@ -172,7 +178,7 @@ export function CreateUserFields({
             )}
           </IconedField>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @sm:grid-cols-2">
             <IconedField
               id="create-user-password"
               label="Contraseña"
@@ -219,31 +225,35 @@ export function CreateUserFields({
             </p>
           ) : null}
         </div>
+
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-slate-600">Menú</p>
+          {role === "STAFF" ? (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <ModuleAccessChecklist
+                modules={modules}
+                permissions={permissions}
+                disabled={isPending}
+                density="comfortable"
+                onToggleModule={toggleModule}
+                onTogglePermission={togglePermission}
+              />
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-medium text-emerald-800">
+              Acceso completo a todo el sistema
+            </div>
+          )}
+        </div>
       </div>
 
-      {role === "STAFF" ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-600">Menú</p>
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <ModuleAccessChecklist
-              modules={modules}
-              permissions={permissions}
-              disabled={isPending}
-              density="comfortable"
-              onToggleModule={toggleModule}
-              onTogglePermission={togglePermission}
-            />
-          </div>
+      {showSubmit ? (
+        <div className="flex justify-end">
+          <button type="submit" disabled={isPending} className={CREATE_USER_SUBMIT_CLASS}>
+            {isPending ? "Creando…" : "Crear"}
+          </button>
         </div>
       ) : null}
-
-      <button
-        type="submit"
-        disabled={isPending}
-        className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand text-sm font-bold text-white shadow-[0_10px_24px_rgba(179,3,3,0.28)] transition hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isPending ? "Creando…" : "Crear"}
-      </button>
     </div>
   );
 }

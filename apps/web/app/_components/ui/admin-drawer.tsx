@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { cn } from "./cn";
@@ -12,16 +13,22 @@ type AdminDrawerProps = {
   eyebrow?: string;
   description?: ReactNode;
   children: ReactNode;
-  /** Wider console panel (default). */
-  size?: "md" | "lg";
+  /** Pinned action bar under the scrollable body. */
+  footer?: ReactNode;
+  size?: "md" | "lg" | "xl";
 };
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const SIZE: Record<NonNullable<AdminDrawerProps["size"]>, string> = {
+  md: "sm:max-w-xl",
+  lg: "sm:max-w-2xl lg:max-w-3xl",
+  xl: "sm:max-w-2xl lg:max-w-5xl",
+};
+
 /**
- * Full-height admin side panel. Gives create/edit flows real workspace instead
- * of a cramped centered dialog.
+ * Full-height admin side panel. Full screen on phones, side sheet from tablet up.
  */
 export function AdminDrawer({
   open,
@@ -30,6 +37,7 @@ export function AdminDrawer({
   eyebrow,
   description,
   children,
+  footer,
   size = "lg",
 }: AdminDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -78,10 +86,18 @@ export function AdminDrawer({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-labelledby={headingId}>
+  // Portaled to <body>: an animated ancestor with a transform would otherwise
+  // become the containing block and clip this fixed panel.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={headingId}
+      aria-describedby={description ? descriptionId : undefined}
+    >
       <button
         type="button"
         aria-label="Cerrar"
@@ -94,20 +110,20 @@ export function AdminDrawer({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "relative z-10 flex h-full w-full flex-col border-l border-slate-200 bg-white shadow-2xl outline-none",
-          size === "lg" ? "max-w-3xl" : "max-w-xl",
+          "relative z-10 flex h-dvh w-full flex-col bg-white shadow-2xl outline-none sm:border-l sm:border-slate-200",
+          SIZE[size],
         )}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 sm:px-8">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:py-5">
           <div className="min-w-0">
             {eyebrow ? (
               <p className="text-xs font-bold uppercase tracking-widest text-brand">{eyebrow}</p>
             ) : null}
-            <h2 id={headingId} className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+            <h2 id={headingId} className="truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-1 text-sm text-slate-500">
+              <p id={descriptionId} className="truncate text-sm text-slate-500">
                 {description}
               </p>
             ) : null}
@@ -122,9 +138,18 @@ export function AdminDrawer({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-6">
+          {children}
+        </div>
+
+        {footer ? (
+          <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-slate-100 bg-white px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-8">
+            {footer}
+          </footer>
+        ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

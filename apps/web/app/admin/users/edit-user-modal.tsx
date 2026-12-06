@@ -45,6 +45,7 @@ const INPUT_CLASS =
   "h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-brand/40 focus:ring-2 focus:ring-brand/10 disabled:opacity-60";
 const SUBMIT_CLASS =
   "inline-flex h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.22)] transition hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60";
+const ICON_CLASS = "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -107,165 +108,156 @@ export function EditUserModal({
     queueMicrotask(() => profileFormRef.current?.requestSubmit());
   }
 
-  return (
-    <AdminDrawer
-      open={user !== null}
-      onClose={onClose}
-      title={displayName || "Editar"}
-      description={user?.email}
-      size="lg"
-    >
-      {user ? (
-        <div className="space-y-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={profileBadgeVariant(user)}>{profileLabelForRow(user)}</Badge>
-            <Badge variant={statusBadgeVariant(user.isActive)}>{user.statusLabel}</Badge>
-            {isCurrentUser ? <Badge variant="info">Vos</Badge> : null}
-          </div>
+  if (!user) return null;
 
-          <Section title="Perfil">
-            <form
-              ref={profileFormRef}
-              action={profileAction}
-              aria-label={`Perfil de ${displayName}`}
-              className="space-y-2"
-            >
-              <input type="hidden" name="userId" value={user.id} />
-              <ProfilePicker
-                value={profileId}
-                onChange={selectProfile}
-                disabled={profilePending}
-              />
-              <Feedback state={profileState} />
-            </form>
-          </Section>
+  const accessColumn = (
+    <div className="space-y-8">
+      <Section title="Perfil">
+        <form
+          ref={profileFormRef}
+          action={profileAction}
+          aria-label={`Perfil de ${displayName}`}
+          className="space-y-2"
+        >
+          <input type="hidden" name="userId" value={user.id} />
+          <ProfilePicker value={profileId} onChange={selectProfile} disabled={profilePending} />
+          <Feedback state={profileState} />
+        </form>
+      </Section>
 
-          {user.role === "STAFF" && profileId !== "admin" ? (
-            <Section title="Menú">
-              <UserAccessForm user={user} displayName={displayName} />
-            </Section>
-          ) : null}
-
-          <Section title="Nombre">
-            <form action={nameAction} aria-label={`Editar nombre de ${displayName}`} className="space-y-3">
-              <input type="hidden" name="userId" value={user.id} />
-              <div className="relative">
-                <User
-                  size={15}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="edit-user-fullName"
-                  name="fullName"
-                  type="text"
-                  required
-                  maxLength={120}
-                  autoComplete="name"
-                  defaultValue={user.fullName ?? ""}
-                  className={INPUT_CLASS}
-                  aria-label="Nombre"
-                />
-              </div>
-              <button type="submit" disabled={namePending} className={SUBMIT_CLASS}>
-                {namePending ? "…" : "Guardar"}
-              </button>
-              <Feedback state={nameState} />
-            </form>
-          </Section>
-
-          <Section title="Contraseña">
-            <form action={passwordAction} aria-label={`Cambiar contraseña de ${displayName}`} className="space-y-3">
-              <input type="hidden" name="userId" value={user.id} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="edit-user-password" className={LABEL_CLASS}>
-                    Nueva
-                  </label>
-                  <div className="relative">
-                    <Lock
-                      size={15}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="edit-user-password"
-                      name="password"
-                      type="password"
-                      minLength={8}
-                      autoComplete="new-password"
-                      placeholder="Nueva"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="edit-user-password-confirm" className={LABEL_CLASS}>
-                    Confirmar
-                  </label>
-                  <div className="relative">
-                    <KeyRound
-                      size={15}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="edit-user-password-confirm"
-                      name="passwordConfirm"
-                      type="password"
-                      minLength={8}
-                      autoComplete="new-password"
-                      placeholder="Repetí"
-                      value={passwordConfirm}
-                      onChange={(event) => setPasswordConfirm(event.target.value)}
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-                </div>
-              </div>
-              {passwordConfirm.length > 0 && password !== passwordConfirm ? (
-                <p role="alert" className="text-sm font-medium text-red-600">
-                  No coinciden
-                </p>
-              ) : null}
-              <button type="submit" disabled={passwordPending || !passwordReady} className={SUBMIT_CLASS}>
-                {passwordPending ? "…" : "Cambiar"}
-              </button>
-              <Feedback state={passwordState} />
-            </form>
-          </Section>
-
-          <Section title="Estado">
-            <form action={activeAction} aria-label={`Cambiar estado de ${displayName}`}>
-              <input type="hidden" name="userId" value={user.id} />
-              <input type="hidden" name="isActive" value={String(!user.isActive)} />
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-slate-300"}`}
-                    aria-hidden="true"
-                  />
-                  {user.isActive ? "Activo" : "Inactivo"}
-                </span>
-                <button
-                  type="submit"
-                  disabled={activePending}
-                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-sm font-semibold transition disabled:opacity-60 ${
-                    user.isActive
-                      ? "border-red-200 bg-white text-red-600 hover:bg-red-50"
-                      : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
-                  }`}
-                >
-                  {user.isActive ? "Desactivar" : "Activar"}
-                </button>
-              </div>
-              <Feedback state={activeState} />
-            </form>
-          </Section>
-        </div>
+      {user.role === "STAFF" && profileId !== "admin" ? (
+        <Section title="Menú">
+          <UserAccessForm user={user} displayName={displayName} />
+        </Section>
       ) : null}
+    </div>
+  );
+
+  const accountColumn = (
+    <div className="space-y-8 @3xl:border-l @3xl:border-slate-100 @3xl:pl-8">
+      <Section title="Nombre">
+        <form action={nameAction} aria-label={`Editar nombre de ${displayName}`} className="space-y-3">
+          <input type="hidden" name="userId" value={user.id} />
+          <div className="relative">
+            <User size={15} className={ICON_CLASS} aria-hidden="true" />
+            <input
+              id="edit-user-fullName"
+              name="fullName"
+              type="text"
+              required
+              maxLength={120}
+              autoComplete="name"
+              defaultValue={user.fullName ?? ""}
+              className={INPUT_CLASS}
+              aria-label="Nombre"
+            />
+          </div>
+          <button type="submit" disabled={namePending} className={SUBMIT_CLASS}>
+            {namePending ? "…" : "Guardar"}
+          </button>
+          <Feedback state={nameState} />
+        </form>
+      </Section>
+
+      <Section title="Contraseña">
+        <form action={passwordAction} aria-label={`Cambiar contraseña de ${displayName}`} className="space-y-3">
+          <input type="hidden" name="userId" value={user.id} />
+          <div className="grid gap-3 @sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="edit-user-password" className={LABEL_CLASS}>
+                Nueva
+              </label>
+              <div className="relative">
+                <Lock size={15} className={ICON_CLASS} aria-hidden="true" />
+                <input
+                  id="edit-user-password"
+                  name="password"
+                  type="password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="Nueva"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="edit-user-password-confirm" className={LABEL_CLASS}>
+                Confirmar
+              </label>
+              <div className="relative">
+                <KeyRound size={15} className={ICON_CLASS} aria-hidden="true" />
+                <input
+                  id="edit-user-password-confirm"
+                  name="passwordConfirm"
+                  type="password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="Repetí"
+                  value={passwordConfirm}
+                  onChange={(event) => setPasswordConfirm(event.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+          </div>
+          {passwordConfirm.length > 0 && password !== passwordConfirm ? (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              No coinciden
+            </p>
+          ) : null}
+          <button type="submit" disabled={passwordPending || !passwordReady} className={SUBMIT_CLASS}>
+            {passwordPending ? "…" : "Cambiar"}
+          </button>
+          <Feedback state={passwordState} />
+        </form>
+      </Section>
+
+      <Section title="Estado">
+        <form action={activeAction} aria-label={`Cambiar estado de ${displayName}`}>
+          <input type="hidden" name="userId" value={user.id} />
+          <input type="hidden" name="isActive" value={String(!user.isActive)} />
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-slate-300"}`}
+                aria-hidden="true"
+              />
+              {user.isActive ? "Activo" : "Inactivo"}
+            </span>
+            <button
+              type="submit"
+              disabled={activePending}
+              className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-sm font-semibold transition disabled:opacity-60 ${
+                user.isActive
+                  ? "border-red-200 bg-white text-red-600 hover:bg-red-50"
+                  : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+              }`}
+            >
+              {user.isActive ? "Desactivar" : "Activar"}
+            </button>
+          </div>
+          <Feedback state={activeState} />
+        </form>
+      </Section>
+    </div>
+  );
+
+  return (
+    <AdminDrawer open onClose={onClose} title={displayName || "Editar"} description={user.email} size="xl">
+      <div className="@container space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={profileBadgeVariant(user)}>{profileLabelForRow(user)}</Badge>
+          <Badge variant={statusBadgeVariant(user.isActive)}>{user.statusLabel}</Badge>
+          {isCurrentUser ? <Badge variant="info">Vos</Badge> : null}
+        </div>
+
+        <div className="grid gap-8 @3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          {accessColumn}
+          {accountColumn}
+        </div>
+      </div>
     </AdminDrawer>
   );
 }

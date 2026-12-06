@@ -12,7 +12,7 @@ export function CreateUserForm() {
   const [state, formAction, isPending] = useActionState(createUserAction, INITIAL_CREATE_USER_STATE);
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-5">
+    <div className="mx-auto w-full max-w-5xl space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Nuevo usuario</h1>
         <Link

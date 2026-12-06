@@ -54,10 +54,10 @@ export function ModuleAccessChecklist({
   }
 
   return (
-    <div className={compact ? "space-y-4" : "space-y-4"}>
+    <div className="@container space-y-4">
       <fieldset disabled={disabled} className="space-y-2">
         <legend className="mb-1 text-sm font-semibold text-slate-700">Módulos</legend>
-        <ul className={compact ? "grid gap-0.5 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-2"}>
+        <ul className={compact ? "grid gap-0.5 @sm:grid-cols-2" : "grid gap-2 @sm:grid-cols-2"}>
           {TOGGLEABLE_MODULES.map((id) => {
             const on = modules.includes(id);
             return (
@@ -82,7 +82,7 @@ export function ModuleAccessChecklist({
 
       <fieldset disabled={disabled} className="space-y-2">
         <legend className="mb-1 text-sm font-semibold text-slate-700">Acciones</legend>
-        <ul className={compact ? "grid gap-0.5 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-2"}>
+        <ul className={compact ? "grid gap-0.5 @sm:grid-cols-2" : "grid gap-2 @sm:grid-cols-2"}>
           {ALL_PERMISSIONS.map((permission) => {
             const moduleId = PERMISSION_MODULE[permission];
             const moduleOn = modules.includes(moduleId);

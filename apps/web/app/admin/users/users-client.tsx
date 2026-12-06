@@ -11,7 +11,7 @@ import { DataTable, type DataTableColumn } from "../../_components/dashboard/dat
 import { AdminDrawer } from "../../_components/ui/admin-drawer";
 
 import { createUserAction } from "./new/actions";
-import { CreateUserFields } from "./new/create-user-fields";
+import { CREATE_USER_SUBMIT_CLASS, CreateUserFields } from "./new/create-user-fields";
 import { INITIAL_CREATE_USER_STATE } from "./new/create-user-state";
 import { EditUserModal } from "./edit-user-modal";
 import {
@@ -29,13 +29,39 @@ type UsersClientProps = {
   currentUserId: string;
 };
 
+const CREATE_FORM_ID = "create-user-form";
+
 function CreateUserDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [state, formAction, isPending] = useActionState(createUserAction, INITIAL_CREATE_USER_STATE);
 
   return (
-    <AdminDrawer open={open} onClose={onClose} title="Nuevo usuario" size="lg">
-      <form action={formAction} aria-label="Crear usuario">
-        <CreateUserFields state={state} isPending={isPending} />
+    <AdminDrawer
+      open={open}
+      onClose={onClose}
+      title="Nuevo usuario"
+      size="xl"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-11 items-center justify-center rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form={CREATE_FORM_ID}
+            disabled={isPending}
+            className={CREATE_USER_SUBMIT_CLASS}
+          >
+            {isPending ? "Creando…" : "Crear usuario"}
+          </button>
+        </>
+      }
+    >
+      <form id={CREATE_FORM_ID} action={formAction} aria-label="Crear usuario">
+        <CreateUserFields state={state} isPending={isPending} showSubmit={false} />
       </form>
     </AdminDrawer>
   );
