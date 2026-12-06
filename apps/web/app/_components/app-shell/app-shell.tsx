@@ -91,7 +91,7 @@ export function AppShell({
         />
 
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-[96rem] animate-[fade-rise_420ms_ease-out_both] space-y-8 px-4 py-6 sm:px-6 md:px-8 lg:px-10 xl:px-12">
+          <div className="mx-auto w-full max-w-[96rem] animate-[fade-rise_420ms_ease-out_backwards] space-y-8 px-4 py-6 sm:px-6 md:px-8 lg:px-10 xl:px-12">
             <PageHeader
               title={title}
               subtitle={description}

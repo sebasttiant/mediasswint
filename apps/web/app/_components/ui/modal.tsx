@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { cn } from "./cn";
@@ -81,9 +82,11 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // Portaled to <body>: an animated ancestor with a transform would otherwise
+  // become the containing block and clip this fixed overlay.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
@@ -134,7 +137,8 @@ export function Modal({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
