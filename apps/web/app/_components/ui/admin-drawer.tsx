@@ -49,8 +49,9 @@ export function AdminDrawer({
     if (!open) return;
 
     previouslyFocused.current = document.activeElement as HTMLElement | null;
+    const preferred = panelRef.current?.querySelector<HTMLElement>("[data-autofocus]");
     const focusables = panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    (focusables?.[0] ?? panelRef.current)?.focus();
+    (preferred ?? focusables?.[0] ?? panelRef.current)?.focus();
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

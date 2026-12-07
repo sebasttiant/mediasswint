@@ -61,7 +61,7 @@ export default async function FinanceDailyCashboxPage({
   return (
     <AppShell
       currentPath="/finance"
-      description="Caja diaria derivada de los abonos: ingresos por método, egresos y conciliación de efectivo."
+      description="Ingresos, egresos y cuadre de efectivo"
       headerVariant="band"
       kicker="MEDIASSWINT · Caja y Finanzas"
       title="Caja diaria"
