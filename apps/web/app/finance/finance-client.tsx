@@ -2,7 +2,18 @@
 
 import { FormEvent, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, FileSpreadsheet, FileText, Plus, Receipt, Wallet } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileSpreadsheet,
+  FileText,
+  Plus,
+  Receipt,
+  Wallet,
+} from "lucide-react";
 
 import { AdminDrawer } from "../_components/ui/admin-drawer";
 
@@ -51,36 +62,46 @@ function formatCurrency(value: number | null): string {
   return `$${value.toLocaleString("es-CO")}`;
 }
 
-function diferenciaClass(value: number | null): string {
-  if (value === null) return "text-slate-400";
-  if (value > 0) return "text-emerald-600";
-  if (value < 0) return "text-red-600";
-  return "text-slate-600";
+// The cash difference always reads as a word plus a color, never color alone:
+// green when the drawer squares, red when cash is missing, orange when there is extra.
+// Orange/green/red stay clear of the Excel group colors (yellow, pink, blue).
+type DiferenciaTone = { label: string; icon: ReactNode; badge: string; text: string };
+
+function diferenciaTone(value: number | null): DiferenciaTone {
+  if (value === null) {
+    return {
+      label: "Pendiente",
+      icon: <Clock size={16} aria-hidden="true" />,
+      badge: "border-slate-300 bg-slate-100 text-slate-600",
+      text: "text-slate-500",
+    };
+  }
+  if (value < 0) {
+    return {
+      label: "Falta",
+      icon: <ArrowDown size={16} aria-hidden="true" />,
+      badge: "border-red-300 bg-red-50 text-red-800",
+      text: "text-red-700",
+    };
+  }
+  if (value > 0) {
+    return {
+      label: "Sobra",
+      icon: <ArrowUp size={16} aria-hidden="true" />,
+      badge: "border-orange-300 bg-orange-50 text-orange-800",
+      text: "text-orange-700",
+    };
+  }
+  return {
+    label: "Cuadrada",
+    icon: <CheckCircle2 size={16} aria-hidden="true" />,
+    badge: "border-emerald-300 bg-emerald-50 text-emerald-800",
+    text: "text-emerald-700",
+  };
 }
 
-// Softer, UI-only tints for the Excel-derived palette. The exported workbook keeps the
-// saturated CASHBOX_COLORS (mirroring the original sheet); on screen those reading as
-// "debug" highlights, so we map each one to a calmer pastel. This NEVER touches
-// CASHBOX_COLORS or the Excel/PDF exports — it only affects the web rendering.
-const UI_GROUP_BG: Readonly<Record<string, string>> = {
-  [CASHBOX_COLORS.abonos]: "#FEF9C3", // soft yellow
-  [CASHBOX_COLORS.reclamados]: "#FCE7F3", // soft pink (was a strong magenta)
-  [CASHBOX_COLORS.bancos]: "#DBEAFE", // soft blue
-  [CASHBOX_COLORS.ventaNetaEfectivo]: "#FEF3C7", // soft amber (was pure #FFFF00)
-};
-
-function uiBg(color?: string): string | undefined {
-  if (!color) return undefined;
-  return UI_GROUP_BG[color] ?? color;
-}
-
-// Human-readable reading of the daily cash difference, so caja sees instantly whether the
-// drawer is over, short or square — not just a signed number.
-function diferenciaLabel(value: number | null): string {
-  if (value === null) return "Diferencia pendiente";
-  if (value > 0) return "Sobrante";
-  if (value < 0) return "Faltante";
-  return "Caja cuadrada";
+function sumRows(rows: DailyCashboxRow[], pick: (row: DailyCashboxRow) => number): number {
+  return rows.reduce((total, row) => total + pick(row), 0);
 }
 
 const DETAIL_HEADERS: ReadonlyArray<{
@@ -485,12 +506,12 @@ function CashboxLegend() {
     { label: "Venta neta efectivo", color: CASHBOX_COLORS.ventaNetaEfectivo },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-slate-700">
       {items.map((item) => (
-        <span key={item.label} className="inline-flex items-center gap-1.5">
+        <span key={item.label} className="inline-flex items-center gap-2">
           <span
-            className="inline-block h-3 w-3 rounded-sm border border-slate-300"
-            style={{ backgroundColor: uiBg(item.color) }}
+            className="inline-block h-4 w-4 rounded border border-slate-400"
+            style={{ backgroundColor: item.color }}
             aria-hidden="true"
           />
           {item.label}
@@ -500,16 +521,47 @@ function CashboxLegend() {
   );
 }
 
-// Visual treatment for the headline "Diferencia" badge: green when the count is
-// over the expected cash, red when short, neutral when it squares or is pending.
-function diferenciaBadgeClass(value: number | null): string {
-  if (value === null) return "border-slate-200 bg-slate-100 text-slate-500";
-  if (value > 0) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (value < 0) return "border-red-200 bg-red-50 text-red-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
+function MoneyTile({
+  label,
+  value,
+  color,
+  hint,
+}: {
+  label: string;
+  value: number;
+  color?: string;
+  hint?: string;
+}) {
+  return (
+    <div
+      className="rounded-xl border border-slate-300 px-4 py-3"
+      style={{ backgroundColor: color ?? "#FFFFFF" }}
+    >
+      <p className="text-sm font-bold text-slate-800">{label}</p>
+      <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-950">{formatCurrency(value)}</p>
+      {hint ? <p className="mt-0.5 text-xs font-medium text-slate-700">{hint}</p> : null}
+    </div>
+  );
 }
 
-// Primary cashbox view: surface the daily CASH reconciliation up front so operators
+function DiferenciaTile({ value }: { value: number | null }) {
+  const tone = diferenciaTone(value);
+  return (
+    <div className={`rounded-xl border-2 px-4 py-3 ${tone.badge}`}>
+      <p className="inline-flex items-center gap-1.5 text-sm font-bold">
+        {tone.icon}
+        Diferencia · {tone.label}
+      </p>
+      <p className="mt-0.5 text-2xl font-extrabold tabular-nums">
+        {value === null ? "—" : formatCurrency(Math.abs(value))}
+      </p>
+      {value === null ? <p className="mt-0.5 text-xs font-medium">Falta el real contado</p> : null}
+    </div>
+  );
+}
+
+// Same groups and colors as the "Caja" sheet of the original workbook: what came in
+// (Abonos, Reclamados, Bancos), then the cash reconciliation.
 function CashboxRangeTotalsStrip({
   rows,
   range,
@@ -518,51 +570,43 @@ function CashboxRangeTotalsStrip({
   range: { from: string; to: string };
 }) {
   const headline = summarizeCashboxHeadline(rows);
-  const tiles: ReadonlyArray<{ label: string; value: string; hint?: string; strong?: boolean }> = [
-    { label: "Venta bruta", value: formatCurrency(headline.ventaBruta), hint: "Efectivo esperado" },
-    { label: "Egresos", value: formatCurrency(headline.egresos) },
-    { label: "Venta neta", value: formatCurrency(headline.ventaNetaEfectivo), strong: true },
-    { label: "Bancos", value: formatCurrency(headline.totalBancos), hint: "Fuera de la diferencia" },
-    {
-      label: "Diferencia",
-      value: headline.diferencia === null ? "Pendiente" : formatCurrency(headline.diferencia),
-      strong: true,
-      hint: headline.diferencia === null ? "Falta real contado en algún día" : undefined,
-    },
-  ];
 
   return (
     <section
       aria-label="Totales del rango"
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
     >
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">Totales del rango</h2>
-          <p className="text-xs text-slate-500">
-            {formatDate(range.from)} – {formatDate(range.to)}
-          </p>
-        </div>
+      <div>
+        <h2 className="text-lg font-bold text-slate-900">Totales</h2>
+        <p className="text-sm text-slate-600">
+          {formatDate(range.from)} – {formatDate(range.to)}
+        </p>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {tiles.map((tile) => (
-          <div
-            key={tile.label}
-            className={`rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 ${
-              tile.strong ? "ring-1 ring-brand/15" : ""
-            }`}
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tile.label}</p>
-            <p
-              className={`mt-1 text-lg font-bold tabular-nums sm:text-xl ${
-                tile.strong ? "text-slate-900" : "text-slate-800"
-              }`}
-            >
-              {tile.value}
-            </p>
-            {tile.hint ? <p className="mt-1 text-[11px] text-slate-400">{tile.hint}</p> : null}
-          </div>
-        ))}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MoneyTile label="Abonos" value={sumRows(rows, (r) => r.totalAbonos)} color={CASHBOX_COLORS.abonos} />
+        <MoneyTile
+          label="Reclamados"
+          value={sumRows(rows, (r) => r.totalReclamados)}
+          color={CASHBOX_COLORS.reclamados}
+        />
+        <MoneyTile
+          label="Bancos"
+          value={headline.totalBancos}
+          color={CASHBOX_COLORS.bancos}
+          hint="No entra en la caja"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <MoneyTile label="Venta bruta" value={headline.ventaBruta} />
+        <MoneyTile label="Egresos" value={headline.egresos} />
+        <MoneyTile
+          label="Venta neta efectivo"
+          value={headline.ventaNetaEfectivo}
+          color={CASHBOX_COLORS.ventaNetaEfectivo}
+        />
+        <DiferenciaTile value={headline.diferencia} />
       </div>
     </section>
   );
@@ -587,81 +631,69 @@ function CashboxReconciliationSummary({
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3">
-        <h2 className="text-base font-bold text-slate-900">Resumen de conciliación</h2>
-        <p className="text-xs text-slate-500">
-          Lectura rápida de la caja en efectivo: esperado, egresos, neto, real contado y diferencia.
-        </p>
-        <p className="mt-1 text-xs text-slate-400">
-          La <strong className="font-semibold text-slate-500">venta bruta</strong> es el efectivo esperado; la{" "}
-          <strong className="font-semibold text-slate-500">diferencia</strong> compara el real contado contra ese
-          efectivo, no contra métodos electrónicos. Los pagos con método <strong className="font-semibold text-slate-500">Otro</strong>{" "}
-          se muestran aparte y no cuentan como efectivo físico.
-        </p>
+        <h2 className="text-lg font-bold text-slate-900">Cuadre por día</h2>
+        <p className="text-sm text-slate-600">Venta bruta − Egresos = Venta neta, y se compara con el real contado.</p>
       </div>
 
       <div className="grid gap-3">
-        {rows.map((row) => (
-          <article key={row.date} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-700">{formatDate(row.date)}</h3>
-                {row.date === today && (
-                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">
-                    Hoy
+        {rows.map((row) => {
+          const tone = diferenciaTone(row.diferencia);
+          const count = countsByDay.get(row.date);
+          return (
+            <article key={row.date} className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-900">{formatDate(row.date)}</h3>
+                  {row.date === today && (
+                    <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">Hoy</span>
+                  )}
+                </div>
+                <span
+                  className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-1.5 text-base font-bold ${tone.badge}`}
+                >
+                  {tone.icon}
+                  {tone.label}
+                  {row.diferencia !== null && <span className="tabular-nums">{formatCurrency(Math.abs(row.diferencia))}</span>}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-stretch gap-2">
+                <ChainCell label="Venta bruta" value={row.ventaBruta} />
+                <ChainOperator symbol="−" />
+                <ChainCell label="Egresos" value={row.egresos} />
+                <ChainOperator symbol="=" />
+                <ChainCell
+                  label="Venta neta efectivo"
+                  value={row.ventaNetaEfectivo}
+                  color={CASHBOX_COLORS.ventaNetaEfectivo}
+                />
+                <ChainOperator symbol="vs" />
+                <ChainCell label="Real contado" value={row.realContado} pendingWhenNull />
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-800">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1"
+                  style={{ backgroundColor: CASHBOX_COLORS.bancos }}
+                >
+                  Bancos <strong className="tabular-nums">{formatCurrency(row.totalBancos)}</strong>
+                </span>
+                {row.otros > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1">
+                    Otros <strong className="tabular-nums">{formatCurrency(row.otros)}</strong>
                   </span>
                 )}
               </div>
-              <span
-                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-bold ${diferenciaBadgeClass(row.diferencia)}`}
-              >
-                {row.diferencia === null ? (
-                  "Diferencia pendiente"
-                ) : (
-                  <>
-                    <span className="text-xs font-semibold uppercase tracking-wide">
-                      {diferenciaLabel(row.diferencia)}
-                    </span>
-                    <span className="tabular-nums">{formatCurrency(row.diferencia)}</span>
-                  </>
-                )}
-              </span>
-            </div>
 
-            {/* Cash chain — wraps instead of scrolling so it always stays in view. */}
-            <div className="flex flex-wrap items-stretch gap-2">
-              <ChainCell label="Venta bruta efectivo" value={row.ventaBruta} />
-              <ChainOperator symbol="−" />
-              <ChainCell label="Egresos" value={row.egresos} />
-              <ChainOperator symbol="=" />
-              <ChainCell label="Venta neta efectivo" value={row.ventaNetaEfectivo} highlight />
-              <ChainOperator symbol="vs" muted />
-              <ChainCell label="Real contado" value={row.realContado} emphasis pendingWhenNull />
-            </div>
-
-            <p className="mt-3 text-xs text-slate-400">
-              Bancos / electrónicos{" "}
-              <span className="font-semibold tabular-nums text-slate-500">{formatCurrency(row.totalBancos)}</span>
-              {" · "}Otros (no efectivo){" "}
-              <span className="font-semibold tabular-nums text-slate-500">{formatCurrency(row.otros)}</span>
-            </p>
-
-            {(() => {
-              const count = countsByDay.get(row.date);
-              if (!count) return null;
-              return (
-                <p className="mt-1 text-xs text-slate-400">
-                  Real contado registrado el{" "}
-                  <span className="font-semibold text-slate-500">{formatTimestamp(count.updatedAt)}</span>
-                  {count.note ? (
-                    <>
-                      {" · "}Observación: <span className="text-slate-500">{count.note}</span>
-                    </>
-                  ) : null}
+              {count && (
+                <p className="mt-2 text-sm text-slate-600">
+                  Contado el {formatTimestamp(count.updatedAt)}
+                  {count.note ? ` · ${count.note}` : ""}
                 </p>
-              );
-            })()}
-          </article>
-        ))}
+              )}
+            </article>
+          );
+        })}
       </div>
     </section>
   );
@@ -670,49 +702,33 @@ function CashboxReconciliationSummary({
 function ChainCell({
   label,
   value,
-  highlight,
-  emphasis,
+  color,
   pendingWhenNull,
 }: {
   label: string;
   value: number | null;
-  highlight?: boolean;
-  emphasis?: boolean;
+  color?: string;
   pendingWhenNull?: boolean;
 }) {
   const isPending = value === null && pendingWhenNull;
   return (
     <div
-      className={`min-w-[min(100%,8rem)] flex-1 rounded-xl border px-3.5 py-2.5 ${
-        highlight
-          ? "border-amber-200 bg-amber-50"
-          : emphasis
-            ? "border-slate-300 bg-white shadow-sm"
-            : "border-slate-200 bg-white"
-      }`}
+      className="min-w-[min(100%,9rem)] flex-1 rounded-xl border border-slate-300 px-4 py-2.5"
+      style={{ backgroundColor: color ?? "#FFFFFF" }}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-sm font-bold text-slate-800">{label}</p>
       {isPending ? (
-        <p className="mt-1 text-sm font-semibold text-slate-400">Pendiente</p>
+        <p className="mt-0.5 text-lg font-bold text-slate-500">Pendiente</p>
       ) : (
-        <p
-          className={`mt-1 tabular-nums ${
-            highlight || emphasis ? "text-base font-bold text-slate-900" : "text-base font-bold text-slate-900"
-          }`}
-        >
-          {formatCurrency(value)}
-        </p>
+        <p className="mt-0.5 text-xl font-extrabold tabular-nums text-slate-950">{formatCurrency(value)}</p>
       )}
     </div>
   );
 }
 
-function ChainOperator({ symbol, muted }: { symbol: string; muted?: boolean }) {
+function ChainOperator({ symbol }: { symbol: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`hidden select-none items-center text-sm font-bold sm:flex ${muted ? "text-slate-300" : "text-slate-400"}`}
-    >
+    <span aria-hidden="true" className="hidden select-none items-center text-lg font-bold text-slate-500 sm:flex">
       {symbol}
     </span>
   );
@@ -724,25 +740,23 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
       <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Detalle completo</h2>
-            <p className="text-xs text-slate-400">
-              Abonos, reclamados, bancos, egresos y conciliación por día.
-            </p>
+            <h2 className="text-lg font-bold text-slate-900">Detalle por día</h2>
+            <p className="text-sm text-slate-600">Igual que la hoja Caja del Excel.</p>
           </div>
           <CashboxLegend />
         </div>
       </div>
 
-      <p className="mb-2 text-[11px] text-slate-400 sm:hidden">Deslizá horizontalmente para ver todas las columnas.</p>
+      <p className="px-4 pt-2 text-sm text-slate-600 sm:hidden">Deslizá hacia el costado para ver todo →</p>
       <div className="overflow-x-auto">
-        <table className="min-w-[72rem] w-full border-collapse text-right text-xs sm:text-sm">
+        <table className="min-w-[72rem] w-full border-collapse text-right text-sm sm:text-base">
           <caption className="sr-only">Detalle completo de caja diaria por método y conciliación</caption>
           <thead>
             <tr>
               <th
                 scope="col"
                 rowSpan={2}
-                className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left align-bottom text-xs font-bold uppercase tracking-wide text-slate-500 shadow-[1px_0_0_0_rgba(226,232,240,1)]"
+                className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left align-bottom text-sm font-bold text-slate-900 shadow-[1px_0_0_0_rgba(226,232,240,1)]"
               >
                 Fecha
               </th>
@@ -751,10 +765,10 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
                   key={group.label}
                   scope="colgroup"
                   colSpan={group.span}
-                  className={`border-l border-white px-3 py-2 text-center text-xs font-bold uppercase tracking-wide ${
-                    group.bg ? "text-slate-700" : "bg-slate-100 text-slate-600"
+                  className={`border-l border-slate-300 px-3 py-2 text-center text-sm font-bold text-slate-900 ${
+                    group.bg ? "" : "bg-slate-100"
                   }`}
-                  style={group.bg ? { backgroundColor: uiBg(group.bg) } : undefined}
+                  style={group.bg ? { backgroundColor: group.bg } : undefined}
                 >
                   {group.label}
                 </th>
@@ -765,15 +779,15 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
                 <th
                   key={header.key}
                   scope="col"
-                  className="whitespace-nowrap border-l border-white/70 px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-600"
-                  style={header.bg ? { backgroundColor: uiBg(header.bg) } : undefined}
+                  className="whitespace-nowrap border-l border-slate-300 px-3 py-2 text-right text-sm font-bold text-slate-900"
+                  style={{ backgroundColor: header.bg ?? "#F1F5F9" }}
                 >
                   {header.label}
                 </th>
               ))}
               <th
                 scope="col"
-                className="whitespace-nowrap border-l border-slate-200 bg-slate-100 px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-600"
+                className="whitespace-nowrap border-l border-slate-300 bg-slate-100 px-3 py-2 text-right text-sm font-bold text-slate-900"
               >
                 Diferencia
               </th>
@@ -792,26 +806,28 @@ function CashboxDetailTable({ rows }: { rows: DailyCashboxRow[] }) {
                   const value = row[header.key] as number | null;
                   const pending = value === null && header.key === "realContado";
                   const tone = pending
-                    ? "font-medium italic text-slate-400"
+                    ? "font-semibold text-slate-500"
                     : header.strong
-                      ? "font-bold text-slate-800 tabular-nums"
-                      : "font-medium text-slate-600 tabular-nums";
+                      ? "font-extrabold text-slate-950 tabular-nums"
+                      : "font-medium text-slate-900 tabular-nums";
                   return (
                     <td
                       key={header.key}
-                      className={`whitespace-nowrap border-l border-white/70 px-3 py-3 ${tone}`}
-                      style={header.bg ? { backgroundColor: uiBg(header.bg) } : undefined}
+                      className={`whitespace-nowrap border-l border-slate-300/70 px-3 py-3 ${tone}`}
+                      style={header.bg ? { backgroundColor: header.bg } : undefined}
                     >
                       {pending ? "Pendiente" : formatCurrency(value)}
                     </td>
                   );
                 })}
                 <td
-                  className={`whitespace-nowrap border-l border-slate-200 bg-slate-50 px-3 py-3 font-bold ${
-                    row.diferencia === null ? "italic text-slate-400" : `tabular-nums ${diferenciaClass(row.diferencia)}`
+                  className={`whitespace-nowrap border-l border-slate-300 bg-white px-3 py-3 font-extrabold tabular-nums ${
+                    diferenciaTone(row.diferencia).text
                   }`}
                 >
-                  {row.diferencia === null ? "Pendiente" : formatCurrency(row.diferencia)}
+                  {row.diferencia === null
+                    ? "Pendiente"
+                    : `${diferenciaTone(row.diferencia).label} ${formatCurrency(Math.abs(row.diferencia))}`}
                 </td>
               </tr>
             ))}
