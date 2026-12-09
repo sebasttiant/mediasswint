@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState, useTransition, type ReactNode } from "react";
+import { FormEvent, useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 
 import { AdminDrawer } from "../_components/ui/admin-drawer";
+import { PesoInput } from "../_components/ui/peso-input";
+import { parsePesosInput } from "@/lib/money-input";
 
 import {
   CASHBOX_COLORS,
@@ -155,6 +157,13 @@ export function FinanceClient({
   const countsByDay = new Map(cashCounts.map((count) => [count.dateKey, count]));
   const [registering, setRegistering] = useState<"expense" | "count" | null>(null);
   const closeRegister = () => setRegistering(null);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!savedMessage) return;
+    const timer = setTimeout(() => setSavedMessage(null), 8000);
+    return () => clearTimeout(timer);
+  }, [savedMessage]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -168,6 +177,8 @@ export function FinanceClient({
         movementFilters={movementFilters}
         onRegister={setRegistering}
       />
+
+      <SavedNotice message={savedMessage} onDismiss={() => setSavedMessage(null)} />
 
       {rows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-[1.35rem] bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200/70">
@@ -189,8 +200,21 @@ export function FinanceClient({
         </>
       )}
 
-      <ExpenseDrawer open={registering === "expense"} today={today} onClose={closeRegister} />
-      <CashCountDrawer open={registering === "count"} today={today} onClose={closeRegister} />
+      <ExpenseDrawer
+        open={registering === "expense"}
+        today={today}
+        onClose={closeRegister}
+        onSaved={setSavedMessage}
+      />
+      <CashCountDrawer
+        open={registering === "count"}
+        today={today}
+        rows={rows}
+        range={range}
+        countsByDay={countsByDay}
+        onClose={closeRegister}
+        onSaved={setSavedMessage}
+      />
 
       <MovementDetailSection
         key={`${range.from}:${range.to}:${movementFilters.method}:${movementFilters.search}`}
@@ -887,18 +911,28 @@ function ExpensesAuditSection({ expenses }: { expenses: ExpenseDetail[] }) {
 }
 
 const FIELD_CLASS =
-  "h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand/40 focus:ring-2 focus:ring-brand/10";
+  "h-14 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand/50 focus:ring-2 focus:ring-brand/15";
 const MONEY_CLASS =
-  "h-16 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 text-3xl font-bold tabular-nums text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-brand/40 focus:ring-2 focus:ring-brand/10";
+  "h-16 w-full rounded-2xl border border-slate-300 bg-white pl-10 pr-4 text-3xl font-bold tabular-nums text-slate-950 outline-none transition placeholder:text-slate-300 focus:border-brand/50 focus:ring-2 focus:ring-brand/15";
 const CANCEL_CLASS =
-  "inline-flex h-11 items-center justify-center rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50";
+  "inline-flex h-12 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-base font-semibold text-slate-800 transition hover:bg-slate-50";
 const SAVE_CLASS =
-  "inline-flex h-11 flex-1 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(179,3,3,0.28)] transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none";
+  "inline-flex h-12 flex-1 items-center justify-center rounded-full bg-brand px-6 text-base font-bold text-white shadow-[0_10px_24px_rgba(179,3,3,0.28)] transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none";
+
+const EXPENSE_CONCEPTS = [
+  "Taxi",
+  "Almuerzo",
+  "Insumos",
+  "Papelería",
+  "Aseo",
+  "Domicilio",
+  "Servicios públicos",
+] as const;
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-600">
+      <label htmlFor={htmlFor} className="block text-base font-semibold text-slate-800">
         {label}
       </label>
       {children}
@@ -911,31 +945,25 @@ function MoneyField({
   label,
   value,
   onChange,
-  min,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
-  min: string;
 }) {
   return (
     <Field label={label} htmlFor={id}>
       <div className="relative">
         <span
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-400"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-500"
           aria-hidden="true"
         >
           $
         </span>
-        <input
+        <PesoInput
           id={id}
-          type="number"
-          inputMode="decimal"
-          min={min}
-          step="0.01"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
           placeholder="0"
           required
           data-autofocus
@@ -973,16 +1001,55 @@ function DrawerFooter({
 
 function DrawerIntro({ icon, tone, children }: { icon: ReactNode; tone: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>{icon}</span>
+    <div className="flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-base text-slate-800">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>{icon}</span>
       {children}
+    </div>
+  );
+}
+
+function FormError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-base font-semibold text-red-800">
+      {message}
+    </p>
+  );
+}
+
+export function SavedNotice({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
+  if (!message) return null;
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-base font-bold text-emerald-900"
+    >
+      <CheckCircle2 size={22} aria-hidden="true" />
+      <span className="flex-1">{message}</span>
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="rounded-full px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+      >
+        Cerrar
+      </button>
     </div>
   );
 }
 
 const EXPENSE_FORM_ID = "cashbox-expense-form";
 
-function ExpenseDrawer({ open, today, onClose }: { open: boolean; today: string; onClose: () => void }) {
+function ExpenseDrawer({
+  open,
+  today,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  today: string;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
   const router = useRouter();
   const [date, setDate] = useState(today);
   const [amount, setAmount] = useState("");
@@ -990,27 +1057,32 @@ function ExpenseDrawer({ open, today, onClose }: { open: boolean; today: string;
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const amountValue = parsePesosInput(amount);
+  const trimmedConcept = concept.trim();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (amountValue === null || amountValue <= 0 || !trimmedConcept) return;
     setSaving(true);
     setError(null);
     try {
       const response = await fetch("/api/finance/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, amount: String(parseFloat(amount)), concept, note: note || undefined }),
+        body: JSON.stringify({ date, amount: String(amountValue), concept: trimmedConcept, note: note.trim() || undefined }),
       });
       if (response.ok) {
         setAmount("");
         setConcept("");
         setNote("");
         router.refresh();
+        onSaved(`Egreso guardado: ${trimmedConcept} ${formatCurrency(amountValue)} (${formatDate(date)})`);
         onClose();
       } else {
-        const json = (await response.json()) as { error?: string };
-        setError(json.error ?? "No se pudo registrar el egreso");
+        setError("No se pudo guardar el egreso. Revisá el monto, el concepto y la fecha.");
       }
+    } catch {
+      setError("No hay conexión. Intentá de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -1025,7 +1097,7 @@ function ExpenseDrawer({ open, today, onClose }: { open: boolean; today: string;
       footer={
         <DrawerFooter
           formId={EXPENSE_FORM_ID}
-          disabled={!amount || !concept}
+          disabled={amountValue === null || amountValue <= 0 || !trimmedConcept}
           saving={saving}
           label="Guardar egreso"
           onCancel={onClose}
@@ -1033,47 +1105,61 @@ function ExpenseDrawer({ open, today, onClose }: { open: boolean; today: string;
       }
     >
       <form id={EXPENSE_FORM_ID} onSubmit={onSubmit} className="space-y-5">
-        <DrawerIntro icon={<Receipt size={17} aria-hidden="true" />} tone="bg-amber-100 text-amber-700">
-          Resta de la venta neta del día.
+        <DrawerIntro icon={<Receipt size={18} aria-hidden="true" />} tone="bg-amber-100 text-amber-800">
+          Plata que salió de la caja.
         </DrawerIntro>
-        <MoneyField id="expense-amount" label="Monto" value={amount} onChange={setAmount} min="0.01" />
-        <Field label="Concepto" htmlFor="expense-concept">
+        <MoneyField id="expense-amount" label="¿Cuánto?" value={amount} onChange={setAmount} />
+        <Field label="¿En qué?" htmlFor="expense-concept">
+          <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Conceptos frecuentes">
+            {EXPENSE_CONCEPTS.map((option) => {
+              const active = trimmedConcept === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setConcept(option)}
+                  className={`h-11 rounded-full border px-4 text-base font-semibold transition ${
+                    active
+                      ? "border-brand bg-brand text-white"
+                      : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  }`}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
           <input
             id="expense-concept"
             type="text"
             value={concept}
             onChange={(e) => setConcept(e.target.value)}
-            placeholder="Pago proveedor"
+            placeholder="O escribilo acá"
             required
             className={FIELD_CLASS}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Fecha" htmlFor="expense-date">
-            <input
-              id="expense-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className={FIELD_CLASS}
-            />
-          </Field>
-          <Field label="Nota (opcional)" htmlFor="expense-note">
-            <input
-              id="expense-note"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className={FIELD_CLASS}
-            />
-          </Field>
-        </div>
-        {error ? (
-          <p role="alert" className="text-sm font-medium text-red-600">
-            {error}
-          </p>
-        ) : null}
+        <Field label="Fecha" htmlFor="expense-date">
+          <input
+            id="expense-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            required
+            className={FIELD_CLASS}
+          />
+        </Field>
+        <Field label="Nota (opcional)" htmlFor="expense-note">
+          <input
+            id="expense-note"
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={FIELD_CLASS}
+          />
+        </Field>
+        <FormError message={error} />
       </form>
     </AdminDrawer>
   );
@@ -1081,33 +1167,67 @@ function ExpenseDrawer({ open, today, onClose }: { open: boolean; today: string;
 
 const CASH_COUNT_FORM_ID = "cashbox-count-form";
 
-function CashCountDrawer({ open, today, onClose }: { open: boolean; today: string; onClose: () => void }) {
+// Expected cash for the chosen day, read from the same rows the screen shows so the
+// preview can never disagree with the saved reconciliation. A day inside the loaded
+// range without a row had no movements (expected 0); outside the range it is unknown.
+export function expectedCashForDay(rows: DailyCashboxRow[], range: CashboxRange, date: string): number | null {
+  const row = rows.find((candidate) => candidate.date === date);
+  if (row) return row.ventaNetaEfectivo;
+  return date >= range.from && date <= range.to ? 0 : null;
+}
+
+function CashCountDrawer({
+  open,
+  today,
+  rows,
+  range,
+  countsByDay,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  today: string;
+  rows: DailyCashboxRow[];
+  range: CashboxRange;
+  countsByDay: Map<string, CashCountDetail>;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
   const router = useRouter();
   const [date, setDate] = useState(today);
   const [countedAmount, setCountedAmount] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const countedValue = parsePesosInput(countedAmount);
+  const expected = expectedCashForDay(rows, range, date);
+  const previous = countsByDay.get(date);
+  const preview =
+    countedValue === null || expected === null ? null : Math.round((countedValue - expected) * 100) / 100;
+  const tone = diferenciaTone(preview);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (countedValue === null) return;
     setSaving(true);
     setError(null);
     try {
       const response = await fetch("/api/finance/cash-count", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, countedAmount: String(parseFloat(countedAmount)), note: note || undefined }),
+        body: JSON.stringify({ date, countedAmount: String(countedValue), note: note.trim() || undefined }),
       });
       if (response.ok) {
         setCountedAmount("");
         setNote("");
         router.refresh();
+        onSaved(`Real contado guardado: ${formatCurrency(countedValue)} (${formatDate(date)})`);
         onClose();
       } else {
-        const json = (await response.json()) as { error?: string };
-        setError(json.error ?? "No se pudo guardar el real contado");
+        setError("No se pudo guardar el real contado. Revisá el monto y la fecha.");
       }
+    } catch {
+      setError("No hay conexión. Intentá de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -1122,7 +1242,7 @@ function CashCountDrawer({ open, today, onClose }: { open: boolean; today: strin
       footer={
         <DrawerFooter
           formId={CASH_COUNT_FORM_ID}
-          disabled={countedAmount === ""}
+          disabled={countedValue === null}
           saving={saving}
           label="Guardar"
           onCancel={onClose}
@@ -1130,42 +1250,59 @@ function CashCountDrawer({ open, today, onClose }: { open: boolean; today: strin
       }
     >
       <form id={CASH_COUNT_FORM_ID} onSubmit={onSubmit} className="space-y-5">
-        <DrawerIntro icon={<Wallet size={17} aria-hidden="true" />} tone="bg-emerald-100 text-emerald-700">
-          Efectivo que hay en la caja al cerrar.
+        <DrawerIntro icon={<Wallet size={18} aria-hidden="true" />} tone="bg-emerald-100 text-emerald-800">
+          Contá el efectivo de la caja y escribí el total.
         </DrawerIntro>
-        <MoneyField
-          id="cash-count-amount"
-          label="Efectivo contado"
-          value={countedAmount}
-          onChange={setCountedAmount}
-          min="0"
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Fecha" htmlFor="cash-count-date">
-            <input
-              id="cash-count-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className={FIELD_CLASS}
-            />
-          </Field>
-          <Field label="Nota (opcional)" htmlFor="cash-count-note">
-            <input
-              id="cash-count-note"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className={FIELD_CLASS}
-            />
-          </Field>
+        <MoneyField id="cash-count-amount" label="Efectivo contado" value={countedAmount} onChange={setCountedAmount} />
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-slate-300 px-4 py-3" style={{ backgroundColor: CASHBOX_COLORS.ventaNetaEfectivo }}>
+            <p className="text-sm font-bold text-slate-800">Debería haber</p>
+            <p className="text-xl font-extrabold tabular-nums text-slate-950">
+              {expected === null ? "—" : formatCurrency(expected)}
+            </p>
+          </div>
+          <div className={`rounded-xl border-2 px-4 py-3 ${tone.badge}`} aria-live="polite">
+            <p className="inline-flex items-center gap-1.5 text-sm font-bold">
+              {tone.icon}
+              {preview === null ? "Diferencia" : tone.label}
+            </p>
+            <p className="text-xl font-extrabold tabular-nums">
+              {preview === null ? "—" : formatCurrency(Math.abs(preview))}
+            </p>
+          </div>
         </div>
-        {error ? (
-          <p role="alert" className="text-sm font-medium text-red-600">
-            {error}
+        {expected === null ? (
+          <p className="text-sm text-slate-700">Para ver la diferencia, elegí una fecha del rango de arriba.</p>
+        ) : null}
+
+        {previous ? (
+          <p className="rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-base text-orange-900">
+            Ese día ya tiene <strong className="tabular-nums">{formatCurrency(previous.countedAmount)}</strong>. Si
+            guardás, se reemplaza.
           </p>
         ) : null}
+
+        <Field label="Fecha" htmlFor="cash-count-date">
+          <input
+            id="cash-count-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            required
+            className={FIELD_CLASS}
+          />
+        </Field>
+        <Field label="Nota (opcional)" htmlFor="cash-count-note">
+          <input
+            id="cash-count-note"
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={FIELD_CLASS}
+          />
+        </Field>
+        <FormError message={error} />
       </form>
     </AdminDrawer>
   );

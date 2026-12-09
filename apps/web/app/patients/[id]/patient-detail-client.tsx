@@ -19,6 +19,8 @@ import {
 } from "@/lib/cashbox";
 
 import styles from "../page.module.css";
+import { PesoInput } from "../../_components/ui/peso-input";
+import { parsePesosInput } from "@/lib/money-input";
 import {
   buildNewMeasurementHref,
   DOCUMENT_TYPE_OPTIONS,
@@ -237,7 +239,7 @@ export default function PatientDetailClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             garmentType: newOpGarmentType.trim(),
-            totalAmount: newOpTotalAmount ? String(parseFloat(newOpTotalAmount)) : undefined,
+            totalAmount: parsePesosInput(newOpTotalAmount) === null ? undefined : String(parsePesosInput(newOpTotalAmount)),
             notes: newOpNotes.trim() || undefined,
             ...compactMetadataPayload(newOpMeta),
           }),
@@ -339,7 +341,8 @@ export default function PatientDetailClient({
 
   async function submitDeposit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!depositOperationId || !depositAmount) return;
+    const depositValue = parsePesosInput(depositAmount);
+    if (!depositOperationId || depositValue === null || depositValue <= 0) return;
 
     setDepositing(true);
     try {
@@ -349,7 +352,7 @@ export default function PatientDetailClient({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            amount: String(parseFloat(depositAmount)),
+            amount: String(depositValue),
             method: depositMethod,
             bank: depositMethod === "TRANSFERENCIA" && depositBank ? depositBank : null,
             incomeType: depositIncomeType,
@@ -655,13 +658,10 @@ export default function PatientDetailClient({
                 <label className={styles.operationFormLabel}>
                   Monto total (opcional)
                 </label>
-                <input
-                  type="number"
+                <PesoInput
                   value={newOpTotalAmount}
-                  onChange={(e) => setNewOpTotalAmount(e.target.value)}
-                  placeholder="ej: 150000"
-                  min="0"
-                  step="0.01"
+                  onChange={setNewOpTotalAmount}
+                  placeholder="ej: 150.000"
                   className={styles.operationFormInput}
                 />
               </div>
@@ -1096,18 +1096,19 @@ export default function PatientDetailClient({
                           <span className={styles.muted}> (saldo pendiente: {formatCurrency(financials.pendingBalance)})</span>
                         ) : null}
                       </label>
-                      <input
-                        type="number"
-                        min="1"
-                        step="0.01"
-                        max={financials.hasTotal ? financials.pendingBalance : undefined}
+                      <PesoInput
                         value={depositAmount}
-                        onChange={(e) => setDepositAmount(e.target.value)}
-                        placeholder="ej: 50000"
+                        onChange={setDepositAmount}
+                        placeholder="ej: 50.000"
                         required
                         className={styles.depositInput}
                         autoFocus
                       />
+                      {financials.hasTotal && (parsePesosInput(depositAmount) ?? 0) > financials.pendingBalance ? (
+                        <p role="alert" className={styles.muted}>
+                          El abono supera el saldo pendiente ({formatCurrency(financials.pendingBalance)}).
+                        </p>
+                      ) : null}
                       <label className={styles.depositField}>
                         Método de pago:
                         <select
@@ -1155,7 +1156,11 @@ export default function PatientDetailClient({
                       </label>
                       <button
                         type="submit"
-                        disabled={depositing || !depositAmount}
+                        disabled={
+                          depositing ||
+                          !parsePesosInput(depositAmount) ||
+                          (financials.hasTotal && (parsePesosInput(depositAmount) ?? 0) > financials.pendingBalance)
+                        }
                         className={`${styles.operationActionBtn} ${styles.operationActionBtnPrimary}`}
                       >
                         {depositing ? "Registrando..." : "Confirmar abono"}
