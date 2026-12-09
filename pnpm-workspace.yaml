@@ -58,6 +58,8 @@ overrides:
   sharp: ">=0.35.4"
   source-map-js: ">=1.2.2"
   uuid: ">=11.1.1"
+  # GHSA-2756-j7rr-9464: Zip Slip in unzipper <=0.12.3 (via exceljs, read path only).
+  unzipper: ">=0.12.4"
   valibot: ">=1.4.2"
   zod: ">=4.6.6"
   glob@<=14.0.5: ^14.0.6
