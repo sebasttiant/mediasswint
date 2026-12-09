@@ -2,16 +2,22 @@
 
 import { FormEvent, useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
+  Calculator,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
+  CircleHelp,
   Clock,
   FileSpreadsheet,
   FileText,
   Plus,
   Receipt,
+  UserRound,
   Wallet,
 } from "lucide-react";
 
@@ -180,6 +186,8 @@ export function FinanceClient({
 
       <SavedNotice message={savedMessage} onDismiss={() => setSavedMessage(null)} />
 
+      <CashboxHowItWorks defaultOpen={rows.length === 0} />
+
       {rows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-[1.35rem] bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200/70">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
@@ -216,12 +224,14 @@ export function FinanceClient({
         onSaved={setSavedMessage}
       />
 
-      <MovementDetailSection
-        key={`${range.from}:${range.to}:${movementFilters.method}:${movementFilters.search}`}
-        movements={movements}
-        range={range}
-        filters={movementFilters}
-      />
+      {rows.length > 0 || movements.length > 0 || movementFilters.method || movementFilters.search ? (
+        <MovementDetailSection
+          key={`${range.from}:${range.to}:${movementFilters.method}:${movementFilters.search}`}
+          movements={movements}
+          range={range}
+          filters={movementFilters}
+        />
+      ) : null}
     </div>
   );
 }
@@ -411,6 +421,29 @@ function MovementDetailSection({
           {isPending && <span className="text-sm font-semibold text-brand">Actualizando…</span>}
         </div>
 
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Método de pago">
+          {[{ value: "", label: "Todos" }, ...PAYMENT_METHODS].map((m) => {
+            const active = method === m.value;
+            return (
+              <button
+                key={m.value || "all"}
+                type="button"
+                aria-pressed={active}
+                disabled={isPending}
+                onClick={() => {
+                  setMethod(m.value);
+                  apply(m.value, search);
+                }}
+                className={`h-11 rounded-full border px-4 text-base font-semibold transition disabled:opacity-60 ${
+                  active ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                }`}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
         <form
           className="mt-3 flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -418,29 +451,14 @@ function MovementDetailSection({
             apply(method, search);
           }}
         >
-          <label className="block text-sm font-bold text-slate-800">
-            Método
-            <select
-              value={method}
-              onChange={(e) => setMethod(e.target.value)}
-              className="mt-1 block h-12 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
-            >
-              <option value="">Todos</option>
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-bold text-slate-800">
+          <label className="block flex-1 text-sm font-bold text-slate-800 sm:max-w-sm">
             Paciente
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nombre o documento"
-              className="mt-1 block h-12 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="mt-1 block h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </label>
           <button
@@ -535,6 +553,79 @@ function CashboxLegend() {
         </span>
       ))}
     </div>
+  );
+}
+
+const HOW_IT_WORKS_STEPS: ReadonlyArray<{ icon: ReactNode; title: string; body: ReactNode }> = [
+  {
+    icon: <UserRound size={20} aria-hidden="true" />,
+    title: "1. Los pagos entran desde el paciente",
+    body: (
+      <>
+        Pacientes → abrí el paciente → en su operación tocá <strong>+ Abono</strong>. Elegí el monto, cómo pagó
+        (efectivo, transferencia, BOLD, tarjeta) y el tipo: <strong>1 Vez, R o MEFE</strong> cuando deja el abono,{" "}
+        <strong>Reclamado</strong> cuando paga el saldo al retirar. Es lo mismo que $Abono y $Reclamo en el Excel.
+      </>
+    ),
+  },
+  {
+    icon: <Receipt size={20} aria-hidden="true" />,
+    title: "2. Lo que sale, acá con + Egreso",
+    body: "Taxi, insumos, almuerzo… cualquier plata que sale de la caja ese día.",
+  },
+  {
+    icon: <Wallet size={20} aria-hidden="true" />,
+    title: "3. Al cerrar, + Real contado",
+    body: "Contá el efectivo de la caja y escribí el total. La pantalla te dice si cuadra, falta o sobra.",
+  },
+  {
+    icon: <Calculator size={20} aria-hidden="true" />,
+    title: "4. La caja hace las cuentas sola (igual que el Excel)",
+    body: (
+      <>
+        Abonos + Reclamados − Bancos = <strong>Venta bruta</strong> (el efectivo que entró). Venta bruta − Egresos ={" "}
+        <strong>Venta neta efectivo</strong>. Real contado − Venta neta = <strong>Diferencia</strong>.
+      </>
+    ),
+  },
+];
+
+function CashboxHowItWorks({ defaultOpen }: { defaultOpen: boolean }) {
+  return (
+    <details
+      open={defaultOpen}
+      className="group rounded-2xl border border-slate-200 bg-white shadow-sm [&_summary::-webkit-details-marker]:hidden"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 sm:px-5">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+          <CircleHelp size={20} aria-hidden="true" />
+        </span>
+        <span className="flex-1 text-lg font-bold text-slate-900">¿Cómo funciona la caja?</span>
+        <ChevronDown size={22} aria-hidden="true" className="text-slate-500 transition group-open:rotate-180" />
+      </summary>
+      <div className="grid gap-3 border-t border-slate-100 px-4 py-4 sm:grid-cols-2 sm:px-5">
+        {HOW_IT_WORKS_STEPS.map((step) => (
+          <div key={step.title} className="flex gap-3 rounded-xl bg-slate-50 p-4">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 ring-1 ring-slate-200">
+              {step.icon}
+            </span>
+            <div>
+              <p className="text-base font-bold text-slate-900">{step.title}</p>
+              <p className="mt-1 text-base text-slate-700">{step.body}</p>
+            </div>
+          </div>
+        ))}
+        <div className="sm:col-span-2">
+          <Link
+            href="/patients"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-5 text-base font-bold text-white transition hover:bg-brand-strong"
+          >
+            Ir a Pacientes para registrar un pago
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </details>
   );
 }
 

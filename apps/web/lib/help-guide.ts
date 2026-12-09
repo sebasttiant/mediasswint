@@ -95,11 +95,12 @@ export const HELP_GUIDE_SECTIONS: readonly HelpGuideSection[] = [
     route: "/finance",
     routeLabel: "Caja",
     summary:
-      "Caja diaria, egresos y conciliación de efectivo. Pensado para el cierre del día sin mezclarlo con la cola clínica.",
+      "Caja diaria igual que la hoja Caja del Excel: abonos, reclamados, bancos, egresos y cuadre de efectivo.",
     steps: [
-      "Abrí Caja para ver el resumen del día (ingresos y efectivo).",
-      "Registrá egresos o movimientos que no nacen de una operación.",
-      "Exportá o conciliá al cerrar; el panel operativo sigue intacto.",
+      "Los pagos entran desde el paciente: en su operación tocá \"+ Abono\" (monto, cómo pagó y tipo: 1 Vez, R, MEFE o Reclamado).",
+      "Lo que sale de la caja se registra en Caja con \"+ Egreso\".",
+      "Al cerrar, contá el efectivo y cargalo con \"+ Real contado\": la caja dice si cuadra, falta o sobra.",
+      "La caja calcula sola: Abonos + Reclamados − Bancos = Venta bruta; − Egresos = Venta neta; Real − Venta neta = Diferencia.",
     ],
     sketch: [
       { label: "Resumen diario", tone: "mint" },
