@@ -118,6 +118,28 @@ describe("Caja screen colors", () => {
     assert.match(text, /Total egresos \$12\.000/);
   });
 
+  it("filters payments with tap buttons instead of a dropdown", () => {
+    const markup = renderCashbox([row({})]);
+    assert.ok(!markup.includes("<select"), "no native select");
+    for (const label of ["Todos", "Efectivo", "Transferencia", "BOLD", "Tarjeta débito", "Tarjeta crédito", "Otro"]) {
+      assert.match(markup, new RegExp(`aria-pressed="(true|false)"[^>]*>${label}<`), `missing ${label}`);
+    }
+    assert.match(markup, /aria-pressed="true"[^>]*>Todos</);
+  });
+
+  it("explains where payments come from, open when the range is empty", () => {
+    const empty = renderCashbox([]);
+    assert.match(empty, /<details open=""/);
+    const text = textContent(empty);
+    assert.match(text, /¿Cómo funciona la caja\?/);
+    assert.match(text, /\+ Abono/);
+    assert.match(text, /Real contado − Venta neta = Diferencia/);
+    assert.doesNotMatch(text, /Sin pagos para mostrar/);
+    assert.ok(empty.includes('href="/patients"'));
+
+    assert.doesNotMatch(renderCashbox([row({})]), /<details open=""/);
+  });
+
   it("says plainly when there is nothing to list", () => {
     const text = textContent(renderCashbox([row({})]));
     assert.match(text, /Sin pagos para mostrar\./);
