@@ -7,7 +7,12 @@ import {
 } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
 import { FinanceClient } from "../app/finance/finance-client";
-import { CASHBOX_COLORS, type DailyCashboxRow } from "../lib/cashbox";
+import {
+  CASHBOX_COLORS,
+  type DailyCashboxRow,
+  type ExpenseDetail,
+  type PaymentMovementDetail,
+} from "../lib/cashbox";
 import { render, textContent } from "./support/render";
 
 function row(overrides: Partial<DailyCashboxRow>): DailyCashboxRow {
@@ -46,7 +51,10 @@ const router = {
   prefetch() {},
 } as unknown as AppRouterInstance;
 
-function renderCashbox(rows: DailyCashboxRow[]): string {
+function renderCashbox(
+  rows: DailyCashboxRow[],
+  lists: { movements?: PaymentMovementDetail[]; expenses?: ExpenseDetail[] } = {},
+): string {
   return render(
     createElement(
       AppRouterContext.Provider,
@@ -55,8 +63,8 @@ function renderCashbox(rows: DailyCashboxRow[]): string {
         rows,
         today: "2026-12-07",
         range: { from: "2026-12-05", to: "2026-12-07" },
-        movements: [],
-        expenses: [],
+        movements: lists.movements ?? [],
+        expenses: lists.expenses ?? [],
         cashCounts: [],
         movementFilters: { method: "", search: "" },
       }),
@@ -85,5 +93,34 @@ describe("Caja screen colors", () => {
     assert.match(text, /Sobra \$5\.000/);
     assert.match(text, /Cuadrada/);
     assert.match(text, /Pendiente/);
+  });
+
+  it("lists payments and expenses with plain totals", () => {
+    const text = textContent(
+      renderCashbox([row({})], {
+        movements: [
+          {
+            id: "m1",
+            dateKey: "2026-12-07",
+            patientName: "Rosa Gómez",
+            method: "EFECTIVO",
+            incomeType: "PRIMERA_VEZ",
+            amount: 80000,
+            bank: null,
+            note: null,
+          },
+        ],
+        expenses: [{ id: "e1", dateKey: "2026-12-07", amount: 12000, concept: "Taxi", note: null }],
+      }),
+    );
+    assert.match(text, /1 pago · Total \$80\.000/);
+    assert.match(text, /Rosa Gómez/);
+    assert.match(text, /Total egresos \$12\.000/);
+  });
+
+  it("says plainly when there is nothing to list", () => {
+    const text = textContent(renderCashbox([row({})]));
+    assert.match(text, /Sin pagos para mostrar\./);
+    assert.match(text, /Sin egresos en estas fechas\./);
   });
 });
