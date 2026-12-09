@@ -381,13 +381,10 @@ function MovementDetailSection({
       <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Detalle de movimientos</h2>
-            <p className="text-xs text-slate-400">
-              Acotado por el rango de fecha de arriba. Método y paciente filtran{" "}
-              <strong>solo este detalle</strong>, no la conciliación diaria.
-            </p>
+            <h2 className="text-lg font-bold text-slate-900">Pagos</h2>
+            <p className="text-sm text-slate-600">Cada pago de estas fechas. Los filtros no cambian los totales.</p>
           </div>
-          {isPending && <span className="text-xs font-medium text-brand">Actualizando…</span>}
+          {isPending && <span className="text-sm font-semibold text-brand">Actualizando…</span>}
         </div>
 
         <form
@@ -397,12 +394,12 @@ function MovementDetailSection({
             apply(method, search);
           }}
         >
-          <label className="block text-xs font-medium text-slate-500">
+          <label className="block text-sm font-bold text-slate-800">
             Método
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="mt-1 block h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="mt-1 block h-12 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             >
               <option value="">Todos</option>
               {PAYMENT_METHODS.map((m) => (
@@ -412,22 +409,22 @@ function MovementDetailSection({
               ))}
             </select>
           </label>
-          <label className="block text-xs font-medium text-slate-500">
+          <label className="block text-sm font-bold text-slate-800">
             Paciente
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nombre o documento"
-              className="mt-1 block h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="mt-1 block h-12 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </label>
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
+            className="inline-flex h-12 items-center rounded-xl bg-brand px-5 text-base font-bold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
           >
-            Aplicar
+            Buscar
           </button>
           {hasActiveFilters && (
             <button
@@ -438,25 +435,21 @@ function MovementDetailSection({
                 apply("", "");
               }}
               disabled={isPending}
-              className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex h-12 items-center rounded-xl border border-slate-300 bg-white px-5 text-base font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Limpiar
             </button>
           )}
         </form>
 
-        <p className="mt-2 text-xs text-slate-400">
-          {movements.length} movimiento{movements.length === 1 ? "" : "s"}
-          {" · "}Total listado <span className="text-slate-400">(todos los métodos)</span>{" "}
-          <span className="font-semibold tabular-nums text-slate-500">{formatCurrency(listedTotal)}</span>
-          {". "}No es la venta bruta efectivo de la conciliación.
+        <p className="mt-3 text-base text-slate-800">
+          {movements.length} pago{movements.length === 1 ? "" : "s"}
+          {" · "}Total <strong className="tabular-nums text-slate-950">{formatCurrency(listedTotal)}</strong>
         </p>
       </div>
 
       {movements.length === 0 ? (
-        <p className="px-3 py-6 text-sm text-slate-500 sm:px-4">
-          No hay movimientos para los filtros seleccionados en este rango.
-        </p>
+        <p className="px-4 py-6 text-base text-slate-700 sm:px-5">Sin pagos para mostrar.</p>
       ) : (
         <MovementDetailTable movements={movements} />
       )}
@@ -467,29 +460,29 @@ function MovementDetailSection({
 function MovementDetailTable({ movements }: { movements: PaymentMovementDetail[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-[48rem] w-full border-collapse text-xs sm:text-sm">
+      <table className="min-w-[48rem] w-full border-collapse text-sm sm:text-base">
         <caption className="sr-only">Detalle de movimientos por paciente, método y monto</caption>
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            <th scope="col" className="px-3 py-2">Fecha</th>
-            <th scope="col" className="px-3 py-2">Paciente</th>
-            <th scope="col" className="px-3 py-2">Método</th>
-            <th scope="col" className="px-3 py-2">Tipo</th>
-            <th scope="col" className="px-3 py-2">Banco</th>
-            <th scope="col" className="px-3 py-2 text-right">Monto</th>
-            <th scope="col" className="px-3 py-2">Nota</th>
+          <tr className="border-b border-slate-300 bg-slate-100 text-left text-sm font-bold text-slate-900">
+            <th scope="col" className="px-3 py-2.5">Fecha</th>
+            <th scope="col" className="px-3 py-2.5">Paciente</th>
+            <th scope="col" className="px-3 py-2.5">Método</th>
+            <th scope="col" className="px-3 py-2.5">Tipo</th>
+            <th scope="col" className="px-3 py-2.5">Banco</th>
+            <th scope="col" className="px-3 py-2.5 text-right">Monto</th>
+            <th scope="col" className="px-3 py-2.5">Nota</th>
           </tr>
         </thead>
         <tbody>
           {movements.map((m) => (
-            <tr key={m.id} className="border-b border-slate-100 transition-colors last:border-b-0 hover:bg-slate-50">
-              <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-600">{formatDate(m.dateKey)}</td>
-              <td className="px-3 py-2 text-slate-700">{m.patientName}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-slate-600">{METHOD_LABELS.get(m.method) ?? m.method}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-slate-600">{INCOME_TYPE_LABELS.get(m.incomeType) ?? m.incomeType}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-slate-500">{m.bank ? BANK_LABELS.get(m.bank) ?? m.bank : "—"}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{formatCurrency(m.amount)}</td>
-              <td className="px-3 py-2 text-slate-500">{m.note ?? ""}</td>
+            <tr key={m.id} className="border-b border-slate-200 transition-colors last:border-b-0 hover:bg-slate-50">
+              <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-900">{formatDate(m.dateKey)}</td>
+              <td className="px-3 py-3 text-slate-900">{m.patientName}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-slate-800">{METHOD_LABELS.get(m.method) ?? m.method}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-slate-800">{INCOME_TYPE_LABELS.get(m.incomeType) ?? m.incomeType}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-slate-800">{m.bank ? BANK_LABELS.get(m.bank) ?? m.bank : "—"}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-right font-bold tabular-nums text-slate-950">{formatCurrency(m.amount)}</td>
+              <td className="px-3 py-3 text-slate-700">{m.note ?? ""}</td>
             </tr>
           ))}
         </tbody>
@@ -845,47 +838,42 @@ function ExpensesAuditSection({ expenses }: { expenses: ExpenseDetail[] }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
       <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5">
-        <h2 className="text-base font-bold text-slate-900">Detalle de egresos</h2>
-        <p className="text-xs text-slate-400">
-          Desglose de los egresos sumados en la conciliación diaria. Acotado por el rango de fecha;
-          no cambia los totales de caja.
-        </p>
+        <h2 className="text-lg font-bold text-slate-900">Egresos</h2>
+        <p className="text-sm text-slate-600">Lo que salió de la caja en estas fechas.</p>
       </div>
 
       {expenses.length === 0 ? (
-        <p className="px-3 py-6 text-sm text-slate-500 sm:px-4">
-          No hay egresos registrados en el rango seleccionado.
-        </p>
+        <p className="px-4 py-6 text-base text-slate-700 sm:px-5">Sin egresos en estas fechas.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-[40rem] w-full border-collapse text-xs sm:text-sm">
+          <table className="min-w-[40rem] w-full border-collapse text-sm sm:text-base">
             <caption className="sr-only">Detalle de egresos por fecha, concepto y monto</caption>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
-                <th scope="col" className="px-3 py-2">Fecha</th>
-                <th scope="col" className="px-3 py-2">Concepto</th>
-                <th scope="col" className="px-3 py-2 text-right">Monto</th>
-                <th scope="col" className="px-3 py-2">Observación</th>
+              <tr className="border-b border-slate-300 bg-slate-100 text-left text-sm font-bold text-slate-900">
+                <th scope="col" className="px-3 py-2.5">Fecha</th>
+                <th scope="col" className="px-3 py-2.5">Concepto</th>
+                <th scope="col" className="px-3 py-2.5 text-right">Monto</th>
+                <th scope="col" className="px-3 py-2.5">Observación</th>
               </tr>
             </thead>
             <tbody>
               {expenses.map((expense) => (
-                <tr key={expense.id} className="border-b border-slate-100 transition-colors last:border-b-0 hover:bg-slate-50/60">
-                  <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-600">{formatDate(expense.dateKey)}</td>
-                  <td className="px-3 py-2 text-slate-700">{expense.concept}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-slate-800">
+                <tr key={expense.id} className="border-b border-slate-200 transition-colors last:border-b-0 hover:bg-slate-50">
+                  <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-900">{formatDate(expense.dateKey)}</td>
+                  <td className="px-3 py-3 text-slate-900">{expense.concept}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-bold tabular-nums text-slate-950">
                     {formatCurrency(expense.amount)}
                   </td>
-                  <td className="px-3 py-2 text-slate-500">{expense.note ?? ""}</td>
+                  <td className="px-3 py-3 text-slate-700">{expense.note ?? ""}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-slate-200 bg-slate-50">
-                <th scope="row" colSpan={2} className="px-3 py-2 text-left text-xs font-semibold text-slate-500">
-                  Total egresos del rango
+              <tr className="border-t-2 border-slate-300 bg-slate-100">
+                <th scope="row" colSpan={2} className="px-3 py-3 text-left text-sm font-bold text-slate-900">
+                  Total egresos
                 </th>
-                <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums text-slate-800">
+                <td className="whitespace-nowrap px-3 py-3 text-right font-extrabold tabular-nums text-slate-950">
                   {formatCurrency(total)}
                 </td>
                 <td className="px-3 py-2" />
