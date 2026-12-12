@@ -28,7 +28,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "exceljs": "^4.4.0",
-    "framer-motion": "^12.43.0",
+    "framer-motion": "^15.0.1",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",
     "pdfkit": "^0.19.1",
