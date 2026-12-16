@@ -16,7 +16,7 @@ import {
 import { AppShell } from "../_components/app-shell/app-shell";
 import { FinanceClient } from "./finance-client";
 
-type FinanceSearchParams = { from?: string; to?: string; method?: string; search?: string };
+type FinanceSearchParams = { from?: string; to?: string; method?: string; search?: string; close?: string };
 
 export default async function FinanceDailyCashboxPage({
   searchParams,
@@ -77,6 +77,7 @@ export default async function FinanceDailyCashboxPage({
         expenses={expenses}
         cashCounts={cashCounts}
         movementFilters={{ method: method ?? "", search: search ?? "" }}
+        autoOpenClose={params.close === "1"}
       />
     </AppShell>
   );

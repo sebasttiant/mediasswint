@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { describe, it } from "node:test";
 
-import { SavedNotice, expectedCashForDay } from "../app/finance/finance-client";
+import {
+  CloseDayChecklist,
+  SavedNotice,
+  closeDaySummary,
+  expectedCashForClose,
+  expectedCashForDay,
+} from "../app/finance/finance-client";
 import { buildDailyCashbox, type DailyCashboxRow } from "../lib/cashbox";
 import { render, textContent } from "./support/render";
 
@@ -54,5 +60,56 @@ describe("SavedNotice", () => {
 
   it("renders nothing when there is no message", () => {
     assert.equal(render(createElement(SavedNotice, { message: null, onDismiss() {} })), "");
+  });
+});
+
+describe("guided close day", () => {
+  it("expects venta neta for the close day even without a range check", () => {
+    const rows = [rowFor("2026-12-06", 90000)];
+    assert.equal(expectedCashForClose(rows, "2026-12-06"), 90000);
+    assert.equal(expectedCashForClose(rows, "2026-12-07"), 0);
+    assert.deepEqual(closeDaySummary(rows, "2026-12-06"), {
+      totalAbonos: 0,
+      totalReclamados: 0,
+      egresos: 0,
+      ventaNetaEfectivo: 90000,
+    });
+  });
+
+  it("walks through pagos, egresos and the cash count in one checklist", () => {
+    const text = textContent(
+      render(
+        createElement(CloseDayChecklist, {
+          today: "2026-12-07",
+          summary: {
+            totalAbonos: 100000,
+            totalReclamados: 20000,
+            egresos: 10000,
+            ventaNetaEfectivo: 90000,
+          },
+          paymentCount: 2,
+          expenseCount: 1,
+          expected: 90000,
+          countedAmount: "85.000",
+          onCountedAmountChange() {},
+          note: "",
+          onNoteChange() {},
+          previous: undefined,
+          preview: -5000,
+          error: null,
+          onAddExpense() {},
+        }),
+      ),
+    );
+    assert.match(text, /Pagos del día/);
+    assert.match(text, /2 pagos/);
+    assert.match(text, /Egresos del día/);
+    assert.match(text, /1 egreso/);
+    assert.match(text, /Contá el efectivo/);
+    assert.match(text, /Debería haber/);
+    assert.match(text, /\$90\.000/);
+    assert.match(text, /Falta/);
+    assert.match(text, /Ir a Pacientes/);
+    assert.match(text, /Registrar egreso/);
   });
 });

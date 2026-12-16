@@ -133,11 +133,21 @@ describe("Caja screen colors", () => {
     const text = textContent(empty);
     assert.match(text, /¿Cómo funciona la caja\?/);
     assert.match(text, /\+ Abono/);
+    assert.match(text, /Cerrar el día/);
     assert.match(text, /Real contado − Venta neta = Diferencia/);
     assert.doesNotMatch(text, /Sin pagos para mostrar/);
     assert.ok(empty.includes('href="/patients"'));
 
     assert.doesNotMatch(renderCashbox([row({})]), /<details open=""/);
+  });
+
+  it("puts Cerrar el día as the main action and offers it when today is still pending", () => {
+    const text = textContent(
+      renderCashbox([row({ date: "2026-12-07", realContado: null, diferencia: null })]),
+    );
+    assert.match(text, /Cerrar el día/);
+    // Pending today card also surfaces the same guided close CTA.
+    assert.equal((text.match(/Cerrar el día/g) ?? []).length >= 2, true);
   });
 
   it("says plainly when there is nothing to list", () => {
