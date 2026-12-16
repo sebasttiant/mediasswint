@@ -48,3 +48,9 @@ vulnerabilities:
   - id: CVE-2026-124709
     expired_at: 2026-12-20
     statement: "Owner 2026-12-01: openssl family on the runner only (fix_deferred). Same exposure as CVE-2026-107494."
+  - id: CVE-2026-91094
+    expired_at: 2027-01-20
+    statement: "Owner 2026-12-16: dpkg, no trixie DSA (sid only). Runner never unpacks quilt source packages."
+  - id: CVE-2026-119586
+    expired_at: 2027-01-20
+    statement: "Owner 2026-12-16: libsqlite3-0, no trixie fix (sid only). App uses Postgres; the server does not open SQLite or pipe .recover."

@@ -98,9 +98,10 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0
 
 # Absorb Debian security uploads that the pinned Node digest may lag
-# (zlib1g, libzstd1, libc6/libc-bin). CMD is `node apps/web/server.js`: npm
-# and corepack are unused at runtime, so they leave with their nested HIGH
-# advisories (brace-expansion, undici) — same hardening as ILASESORIAS webnueva.
+# (zlib1g, libzstd1, libc6/libc-bin, passwd/login.defs from shadow). CMD is
+# `node apps/web/server.js`: npm and corepack are unused at runtime, so they
+# leave with their nested HIGH advisories (brace-expansion, undici) — same
+# hardening as ILASESORIAS webnueva.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
@@ -108,6 +109,7 @@ RUN apt-get update \
       libzstd1 \
       libc6 \
       libc-bin \
+      passwd \
  && rm -rf /usr/local/lib/node_modules/npm \
            /usr/local/lib/node_modules/corepack \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
