@@ -167,7 +167,8 @@ export function FinanceClient({
   // Index the counted-cash audit by day so each reconciliation card can show the note
   // and the moment the drawer was last counted, tracing where a difference came from.
   const countsByDay = new Map(cashCounts.map((count) => [count.dateKey, count]));
-  const [registering, setRegistering] = useState<RegisterKind | null>(null);
+  // Open from the prop (e.g. ?close=1 after jumping to Hoy) — no setState-in-effect.
+  const [registering, setRegistering] = useState<RegisterKind | null>(autoOpenClose ? "close" : null);
   const closeRegister = () => setRegistering(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -177,12 +178,9 @@ export function FinanceClient({
     return () => clearTimeout(timer);
   }, [savedMessage]);
 
-  // After jumping to Hoy with ?close=1, open the guided close once. Strip the flag with
-  // history.replaceState (not router.replace) so React does not remount and lose the drawer.
+  // Strip ?close=1 without a Next navigation so the open drawer is not remounted away.
   useEffect(() => {
-    if (!autoOpenClose) return;
-    setRegistering("close");
-    if (typeof window === "undefined") return;
+    if (!autoOpenClose || typeof window === "undefined") return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has("close")) return;
     url.searchParams.delete("close");
