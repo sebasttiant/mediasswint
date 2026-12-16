@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleHelp,
+  ClipboardCheck,
   Clock,
   FileSpreadsheet,
   FileText,
@@ -46,6 +47,8 @@ import {
 
 type MovementFilterState = { method: string; search: string };
 
+type RegisterKind = "expense" | "count" | "close";
+
 type FinanceClientProps = {
   rows: DailyCashboxRow[];
   today: string;
@@ -54,6 +57,8 @@ type FinanceClientProps = {
   expenses: ExpenseDetail[];
   cashCounts: CashCountDetail[];
   movementFilters: MovementFilterState;
+  /** Open the guided close drawer once (from ?close=1 after jumping to Hoy). */
+  autoOpenClose?: boolean;
 };
 
 // Build the export URL carrying the active filters so the file mirrors the screen:
@@ -157,11 +162,12 @@ export function FinanceClient({
   expenses,
   cashCounts,
   movementFilters,
+  autoOpenClose = false,
 }: FinanceClientProps) {
   // Index the counted-cash audit by day so each reconciliation card can show the note
   // and the moment the drawer was last counted, tracing where a difference came from.
   const countsByDay = new Map(cashCounts.map((count) => [count.dateKey, count]));
-  const [registering, setRegistering] = useState<"expense" | "count" | null>(null);
+  const [registering, setRegistering] = useState<RegisterKind | null>(null);
   const closeRegister = () => setRegistering(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -170,6 +176,22 @@ export function FinanceClient({
     const timer = setTimeout(() => setSavedMessage(null), 8000);
     return () => clearTimeout(timer);
   }, [savedMessage]);
+
+  // After jumping to Hoy with ?close=1, open the guided close once. Strip the flag with
+  // history.replaceState (not router.replace) so React does not remount and lose the drawer.
+  useEffect(() => {
+    if (!autoOpenClose) return;
+    setRegistering("close");
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("close")) return;
+    url.searchParams.delete("close");
+    const query = url.searchParams.toString();
+    window.history.replaceState(null, "", query ? `${url.pathname}?${query}` : url.pathname);
+  }, [autoOpenClose]);
+
+  const paymentsToday = movements.filter((m) => m.dateKey === today).length;
+  const expensesToday = expenses.filter((e) => e.dateKey === today).length;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -202,7 +224,12 @@ export function FinanceClient({
         <>
           <CashboxRangeTotalsStrip rows={rows} range={range} />
           {/* Executive read first: the cash reconciliation is the headline of the screen. */}
-          <CashboxReconciliationSummary rows={rows} today={today} countsByDay={countsByDay} />
+          <CashboxReconciliationSummary
+            rows={rows}
+            today={today}
+            countsByDay={countsByDay}
+            onCloseDay={() => setRegistering("close")}
+          />
           <CashboxDetailTable rows={rows} />
           <ExpensesAuditSection expenses={expenses} />
         </>
@@ -220,6 +247,17 @@ export function FinanceClient({
         rows={rows}
         range={range}
         countsByDay={countsByDay}
+        onClose={closeRegister}
+        onSaved={setSavedMessage}
+      />
+      <CloseDayDrawer
+        open={registering === "close"}
+        today={today}
+        rows={rows}
+        countsByDay={countsByDay}
+        paymentCount={paymentsToday}
+        expenseCount={expensesToday}
+        onAddExpense={() => setRegistering("expense")}
         onClose={closeRegister}
         onSaved={setSavedMessage}
       />
@@ -253,14 +291,15 @@ function CashboxToolbar({
   range: CashboxRange;
   today: string;
   movementFilters: MovementFilterState;
-  onRegister: (kind: "expense" | "count") => void;
+  onRegister: (kind: RegisterKind) => void;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [from, setFrom] = useState(range.from);
   const [to, setTo] = useState(range.to);
+  const todayInRange = today >= range.from && today <= range.to;
 
-  function applyRange(nextFrom: string, nextTo: string) {
+  function applyRange(nextFrom: string, nextTo: string, extra?: { close?: boolean }) {
     const ordered = nextFrom <= nextTo ? { from: nextFrom, to: nextTo } : { from: nextTo, to: nextFrom };
     setFrom(ordered.from);
     setTo(ordered.to);
@@ -268,7 +307,18 @@ function CashboxToolbar({
     // Keep the movement-detail filters composed when only the date changes.
     if (movementFilters.method) params.set("method", movementFilters.method);
     if (movementFilters.search) params.set("search", movementFilters.search);
+    if (extra?.close) params.set("close", "1");
     startTransition(() => router.push(`/finance?${params.toString()}`));
+  }
+
+  function startCloseDay() {
+    // Closing always needs today's numbers loaded. If the range excludes today,
+    // jump to Hoy with ?close=1 so the drawer opens after the server refresh.
+    if (todayInRange) {
+      onRegister("close");
+      return;
+    }
+    applyRange(today, today, { close: true });
   }
 
   const presets: ReadonlyArray<{ label: string; from: string; to: string }> = [
@@ -370,10 +420,19 @@ function CashboxToolbar({
           <button
             type="button"
             onClick={() => onRegister("count")}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.22)] transition hover:bg-brand-strong sm:flex-none"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 sm:flex-none"
           >
             <Plus size={15} aria-hidden="true" />
             Real contado
+          </button>
+          <button
+            type="button"
+            onClick={startCloseDay}
+            disabled={isPending}
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-bold text-white shadow-[0_8px_18px_rgba(179,3,3,0.22)] transition hover:bg-brand-strong disabled:opacity-50 sm:flex-none"
+          >
+            <ClipboardCheck size={15} aria-hidden="true" />
+            Cerrar el día
           </button>
         </div>
       </div>
@@ -574,9 +633,9 @@ const HOW_IT_WORKS_STEPS: ReadonlyArray<{ icon: ReactNode; title: string; body: 
     body: "Taxi, insumos, almuerzo… cualquier plata que sale de la caja ese día.",
   },
   {
-    icon: <Wallet size={20} aria-hidden="true" />,
-    title: "3. Al cerrar, + Real contado",
-    body: "Contá el efectivo de la caja y escribí el total. La pantalla te dice si cuadra, falta o sobra.",
+    icon: <ClipboardCheck size={20} aria-hidden="true" />,
+    title: "3. Al cerrar, tocá Cerrar el día",
+    body: "Te guía: revisá pagos y egresos, contá el efectivo y guardá. La pantalla te dice si cuadra, falta o sobra.",
   },
   {
     icon: <Calculator size={20} aria-hidden="true" />,
@@ -731,10 +790,12 @@ function CashboxReconciliationSummary({
   rows,
   today,
   countsByDay,
+  onCloseDay,
 }: {
   rows: DailyCashboxRow[];
   today: string;
   countsByDay: Map<string, CashCountDetail>;
+  onCloseDay: () => void;
 }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -747,6 +808,7 @@ function CashboxReconciliationSummary({
         {rows.map((row) => {
           const tone = diferenciaTone(row.diferencia);
           const count = countsByDay.get(row.date);
+          const isTodayPending = row.date === today && row.diferencia === null;
           return (
             <article key={row.date} className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -799,6 +861,17 @@ function CashboxReconciliationSummary({
                   {count.note ? ` · ${count.note}` : ""}
                 </p>
               )}
+
+              {isTodayPending ? (
+                <button
+                  type="button"
+                  onClick={onCloseDay}
+                  className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-base font-bold text-white transition hover:bg-brand-strong sm:w-auto"
+                >
+                  <ClipboardCheck size={18} aria-hidden="true" />
+                  Cerrar el día
+                </button>
+              ) : null}
             </article>
           );
         })}
@@ -1267,6 +1340,22 @@ export function expectedCashForDay(rows: DailyCashboxRow[], range: CashboxRange,
   return date >= range.from && date <= range.to ? 0 : null;
 }
 
+// Guided close always targets a known day already loaded (Hoy). No row means no
+// movements that day, so expected cash is 0 — never "unknown".
+export function expectedCashForClose(rows: DailyCashboxRow[], date: string): number {
+  return rows.find((candidate) => candidate.date === date)?.ventaNetaEfectivo ?? 0;
+}
+
+export function closeDaySummary(rows: DailyCashboxRow[], date: string) {
+  const row = rows.find((candidate) => candidate.date === date);
+  return {
+    totalAbonos: row?.totalAbonos ?? 0,
+    totalReclamados: row?.totalReclamados ?? 0,
+    egresos: row?.egresos ?? 0,
+    ventaNetaEfectivo: row?.ventaNetaEfectivo ?? 0,
+  };
+}
+
 function CashCountDrawer({
   open,
   today,
@@ -1398,3 +1487,248 @@ function CashCountDrawer({
     </AdminDrawer>
   );
 }
+
+const CLOSE_DAY_FORM_ID = "cashbox-close-day-form";
+
+function CloseStep({
+  number,
+  title,
+  children,
+}: {
+  number: number;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <p className="mb-2 flex items-center gap-2 text-base font-bold text-slate-900">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-white">
+          {number}
+        </span>
+        {title}
+      </p>
+      <div className="pl-10 text-base text-slate-700">{children}</div>
+    </div>
+  );
+}
+
+/** Guided close body — exported so render tests can check the checklist without the portal. */
+export function CloseDayChecklist({
+  today,
+  summary,
+  paymentCount,
+  expenseCount,
+  expected,
+  countedAmount,
+  onCountedAmountChange,
+  note,
+  onNoteChange,
+  previous,
+  preview,
+  error,
+  onAddExpense,
+}: {
+  today: string;
+  summary: ReturnType<typeof closeDaySummary>;
+  paymentCount: number;
+  expenseCount: number;
+  expected: number;
+  countedAmount: string;
+  onCountedAmountChange: (value: string) => void;
+  note: string;
+  onNoteChange: (value: string) => void;
+  previous: CashCountDetail | undefined;
+  preview: number | null;
+  error: string | null;
+  onAddExpense: () => void;
+}) {
+  const tone = diferenciaTone(preview);
+  return (
+    <div className="space-y-4">
+      <DrawerIntro icon={<ClipboardCheck size={18} aria-hidden="true" />} tone="bg-brand/10 text-brand">
+        Cierre de {formatDate(today)}. Revisá, contá y guardá.
+      </DrawerIntro>
+
+      <CloseStep number={1} title="Pagos del día">
+        <p>
+          {paymentCount === 0
+            ? "Todavía no hay pagos cargados hoy."
+            : `${paymentCount} pago${paymentCount === 1 ? "" : "s"} · Abonos ${formatCurrency(summary.totalAbonos)} · Reclamados ${formatCurrency(summary.totalReclamados)}`}
+        </p>
+        <Link
+          href="/patients"
+          className="mt-2 inline-flex h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-base font-semibold text-slate-800 transition hover:bg-white"
+        >
+          Ir a Pacientes
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </CloseStep>
+
+      <CloseStep number={2} title="Egresos del día">
+        <p>
+          {expenseCount === 0
+            ? "Sin egresos hoy."
+            : `${expenseCount} egreso${expenseCount === 1 ? "" : "s"} · ${formatCurrency(summary.egresos)}`}
+        </p>
+        <button
+          type="button"
+          onClick={onAddExpense}
+          className="mt-2 inline-flex h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-base font-semibold text-slate-800 transition hover:bg-slate-100"
+        >
+          <Plus size={16} aria-hidden="true" />
+          Registrar egreso
+        </button>
+      </CloseStep>
+
+      <CloseStep number={3} title="Contá el efectivo">
+        <MoneyField
+          id="close-day-amount"
+          label="¿Cuánto hay en la caja?"
+          value={countedAmount}
+          onChange={onCountedAmountChange}
+        />
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div
+            className="rounded-xl border border-slate-300 px-4 py-3"
+            style={{ backgroundColor: CASHBOX_COLORS.ventaNetaEfectivo }}
+          >
+            <p className="text-sm font-bold text-slate-800">Debería haber</p>
+            <p className="text-xl font-extrabold tabular-nums text-slate-950">{formatCurrency(expected)}</p>
+          </div>
+          <div className={`rounded-xl border-2 px-4 py-3 ${tone.badge}`} aria-live="polite">
+            <p className="inline-flex items-center gap-1.5 text-sm font-bold">
+              {tone.icon}
+              {preview === null ? "Diferencia" : tone.label}
+            </p>
+            <p className="text-xl font-extrabold tabular-nums">
+              {preview === null ? "—" : formatCurrency(Math.abs(preview))}
+            </p>
+          </div>
+        </div>
+        {previous ? (
+          <p className="mt-3 rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-base text-orange-900">
+            Hoy ya tiene <strong className="tabular-nums">{formatCurrency(previous.countedAmount)}</strong>. Si
+            guardás, se reemplaza.
+          </p>
+        ) : null}
+        <div className="mt-3">
+          <Field label="Nota (opcional)" htmlFor="close-day-note">
+            <input
+              id="close-day-note"
+              type="text"
+              value={note}
+              onChange={(e) => onNoteChange(e.target.value)}
+              className={FIELD_CLASS}
+            />
+          </Field>
+        </div>
+      </CloseStep>
+
+      <FormError message={error} />
+    </div>
+  );
+}
+
+function CloseDayDrawer({
+  open,
+  today,
+  rows,
+  countsByDay,
+  paymentCount,
+  expenseCount,
+  onAddExpense,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  today: string;
+  rows: DailyCashboxRow[];
+  countsByDay: Map<string, CashCountDetail>;
+  paymentCount: number;
+  expenseCount: number;
+  onAddExpense: () => void;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const router = useRouter();
+  const [countedAmount, setCountedAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const countedValue = parsePesosInput(countedAmount);
+  const expected = expectedCashForClose(rows, today);
+  const summary = closeDaySummary(rows, today);
+  const previous = countsByDay.get(today);
+  const preview = countedValue === null ? null : Math.round((countedValue - expected) * 100) / 100;
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (countedValue === null) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/finance/cash-count", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: today,
+          countedAmount: String(countedValue),
+          note: note.trim() || undefined,
+        }),
+      });
+      if (response.ok) {
+        const tone = diferenciaTone(Math.round((countedValue - expected) * 100) / 100);
+        setCountedAmount("");
+        setNote("");
+        router.refresh();
+        onSaved(`Día cerrado: ${tone.label} · Contado ${formatCurrency(countedValue)} (${formatDate(today)})`);
+        onClose();
+      } else {
+        setError("No se pudo cerrar el día. Revisá el monto contado.");
+      }
+    } catch {
+      setError("No hay conexión. Intentá de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <AdminDrawer
+      open={open}
+      onClose={onClose}
+      title="Cerrar el día"
+      eyebrow="Caja"
+      description={formatDate(today)}
+      size="md"
+      footer={
+        <DrawerFooter
+          formId={CLOSE_DAY_FORM_ID}
+          disabled={countedValue === null}
+          saving={saving}
+          label="Cerrar caja"
+          onCancel={onClose}
+        />
+      }
+    >
+      <form id={CLOSE_DAY_FORM_ID} onSubmit={onSubmit}>
+        <CloseDayChecklist
+          today={today}
+          summary={summary}
+          paymentCount={paymentCount}
+          expenseCount={expenseCount}
+          expected={expected}
+          countedAmount={countedAmount}
+          onCountedAmountChange={setCountedAmount}
+          note={note}
+          onNoteChange={setNote}
+          previous={previous}
+          preview={preview}
+          error={error}
+          onAddExpense={onAddExpense}
+        />
+      </form>
+    </AdminDrawer>
+  );
+}
+
