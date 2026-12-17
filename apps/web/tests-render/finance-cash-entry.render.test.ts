@@ -76,6 +76,35 @@ describe("guided close day", () => {
     });
   });
 
+  it("offers Registrar egreso from the checklist so close can resume after an expense", () => {
+    const text = textContent(
+      render(
+        createElement(CloseDayChecklist, {
+          today: "2026-12-07",
+          summary: {
+            totalAbonos: 0,
+            totalReclamados: 0,
+            egresos: 0,
+            ventaNetaEfectivo: 0,
+          },
+          paymentCount: 0,
+          expenseCount: 0,
+          expected: 0,
+          countedAmount: "",
+          onCountedAmountChange() {},
+          note: "",
+          onNoteChange() {},
+          previous: undefined,
+          preview: null,
+          error: null,
+          onAddExpense() {},
+        }),
+      ),
+    );
+    assert.match(text, /Registrar egreso/);
+    assert.match(text, /Sin egresos hoy/);
+  });
+
   it("walks through pagos, egresos and the cash count in one checklist", () => {
     const text = textContent(
       render(
