@@ -11,7 +11,6 @@ import { normalizeHealthInsuranceForPayload } from "@/lib/patient-health-insuran
 import { MAX_HEALTH_INSURANCE_LENGTH } from "@/lib/patients-input";
 import {
   PAYMENT_BANKS,
-  PAYMENT_INCOME_TYPES,
   PAYMENT_METHODS,
   type PaymentBank,
   type PaymentIncomeType,
@@ -55,6 +54,15 @@ const STATUS_OPTIONS = [
   { value: "EN_PRODUCCION", label: "En producción" },
   { value: "ENTREGADO", label: "Entregado" },
   { value: "CANCELADO", label: "Cancelado" },
+];
+
+// Longer labels only on the deposit form so the caja lists keep the short Excel names.
+const DEPOSIT_INCOME_OPTIONS: ReadonlyArray<{ value: PaymentIncomeType; label: string; hint: string }> = [
+  { value: "PRIMERA_VEZ", label: "1 Vez", hint: "Abono inicial (columna $Abono del Excel)" },
+  { value: "R", label: "R", hint: "Abono de seguimiento (columna $Abono)" },
+  { value: "MEFE", label: "MEFE", hint: "Abono MEFE (columna $Abono)" },
+  { value: "RECLAMADO_PRIMERA_VEZ", label: "Reclamado 1 Vez", hint: "Pago al retirar (columna $Reclamo)" },
+  { value: "RECLAMADO_R", label: "Reclamado R", hint: "Pago al retirar (columna $Reclamo)" },
 ];
 
 function formatCurrency(value: string | number | null): string {
@@ -167,6 +175,7 @@ export default function PatientDetailClient({
   const [depositBank, setDepositBank] = useState<PaymentBank | "">("");
   const [depositIncomeType, setDepositIncomeType] = useState<PaymentIncomeType>("PRIMERA_VEZ");
   const [depositing, setDepositing] = useState(false);
+  const [depositError, setDepositError] = useState<string | null>(null);
 
   // Compute summary (CANCELADO excluded; pending balance floored at 0).
   const summary = buildCommercialSummary(operations);
@@ -278,6 +287,7 @@ export default function PatientDetailClient({
     setDepositOperationId(op.id);
     setEditingOperationId(null);
     setDepositAmount("");
+    setDepositError(null);
   }
 
   async function submitEdit(event: FormEvent<HTMLFormElement>) {
@@ -345,6 +355,7 @@ export default function PatientDetailClient({
     if (!depositOperationId || depositValue === null || depositValue <= 0) return;
 
     setDepositing(true);
+    setDepositError(null);
     try {
       const response = await fetch(
         `/api/patients/${encodeURIComponent(initialPatient.id)}/operations/${depositOperationId}/deposit`,
@@ -366,11 +377,14 @@ export default function PatientDetailClient({
         setDepositMethod("EFECTIVO");
         setDepositBank("");
         setDepositIncomeType("PRIMERA_VEZ");
+        setDepositError(null);
         router.refresh();
       } else {
         const json = (await response.json()) as { error?: string };
-        alert(json.error ?? "Error al registrar abono");
+        setDepositError(json.error ?? "No se pudo registrar el abono. Revisá el monto y el tipo.");
       }
+    } catch {
+      setDepositError("No hay conexión. Intentá de nuevo.");
     } finally {
       setDepositing(false);
     }
@@ -1147,13 +1161,21 @@ export default function PatientDetailClient({
                           value={depositIncomeType}
                           onChange={(e) => setDepositIncomeType(e.target.value as PaymentIncomeType)}
                         >
-                          {PAYMENT_INCOME_TYPES.map((option) => (
+                          {DEPOSIT_INCOME_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>
-                              {option.label}
+                              {option.label} — {option.hint}
                             </option>
                           ))}
                         </select>
                       </label>
+                      <p className={styles.muted}>
+                        {DEPOSIT_INCOME_OPTIONS.find((option) => option.value === depositIncomeType)?.hint}
+                      </p>
+                      {depositError ? (
+                        <p role="alert" className={`${styles.alert} ${styles["alert-error"]}`}>
+                          {depositError}
+                        </p>
+                      ) : null}
                       <button
                         type="submit"
                         disabled={
@@ -1167,7 +1189,10 @@ export default function PatientDetailClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDepositOperationId(null)}
+                        onClick={() => {
+                          setDepositOperationId(null);
+                          setDepositError(null);
+                        }}
                         className={styles.operationActionBtn}
                       >
                         Cancelar

@@ -169,7 +169,20 @@ export function FinanceClient({
   const countsByDay = new Map(cashCounts.map((count) => [count.dateKey, count]));
   // Open from the prop (e.g. ?close=1 after jumping to Hoy) — no setState-in-effect.
   const [registering, setRegistering] = useState<RegisterKind | null>(autoOpenClose ? "close" : null);
-  const closeRegister = () => setRegistering(null);
+  // When an egreso is opened from Cerrar el día, cancel/save returns to that drawer.
+  const [returnToClose, setReturnToClose] = useState(false);
+  const closeRegister = () => {
+    setReturnToClose(false);
+    setRegistering(null);
+  };
+  const closeExpenseDrawer = () => {
+    if (returnToClose) {
+      setReturnToClose(false);
+      setRegistering("close");
+      return;
+    }
+    setRegistering(null);
+  };
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -236,7 +249,7 @@ export function FinanceClient({
       <ExpenseDrawer
         open={registering === "expense"}
         today={today}
-        onClose={closeRegister}
+        onClose={closeExpenseDrawer}
         onSaved={setSavedMessage}
       />
       <CashCountDrawer
@@ -255,7 +268,10 @@ export function FinanceClient({
         countsByDay={countsByDay}
         paymentCount={paymentsToday}
         expenseCount={expensesToday}
-        onAddExpense={() => setRegistering("expense")}
+        onAddExpense={() => {
+          setReturnToClose(true);
+          setRegistering("expense");
+        }}
         onClose={closeRegister}
         onSaved={setSavedMessage}
       />

@@ -11,7 +11,9 @@ import { BANK_LABELS, INCOME_TYPE_LABELS, METHOD_LABELS, formatDate, formatTimes
 type PDFDocumentConstructor = new (options?: PDFKit.PDFDocumentOptions) => PDFKit.PDFDocument;
 
 const require = createRequire(import.meta.url);
-const PDFDocument = require("pdfkit/js/pdfkit.standalone.js") as PDFDocumentConstructor;
+// Use the package entry (pdfkit ≥0.21 exports only "." → js/pdfkit.js). The old
+// standalone subpath is no longer in the exports map and breaks Dependabot bumps.
+const PDFDocument = require("pdfkit") as PDFDocumentConstructor;
 
 const MONEY_FORMATTER = new Intl.NumberFormat("es-CO", {
   style: "currency",
