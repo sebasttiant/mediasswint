@@ -78,72 +78,47 @@ function QueueSection({
       </header>
 
       {items.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">{emptyMessage}</p>
+        <p className="px-5 py-8 text-center text-base text-slate-500">{emptyMessage}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-slate-50">
-                {[
-                  { label: "Paciente", align: "text-left" },
-                  { label: "Prenda", align: "text-left" },
-                  { label: "Estado", align: "text-left" },
-                  { label: "Total", align: "text-right" },
-                  { label: "Abono", align: "text-right" },
-                  { label: "Saldo", align: "text-right" },
-                  { label: "Actualizada", align: "text-left" },
-                  { label: "", align: "text-right" },
-                ].map((column, index) => (
-                  <th
-                    key={`${column.label}-${index}`}
-                    scope="col"
-                    className={`border-b border-slate-200 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 ${column.align}`}
-                  >
-                    {column.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-b border-slate-100 transition-colors last:border-b-0 hover:bg-slate-50/80">
-                  <td className="px-4 py-3">
-                    {item.patientId ? (
-                      <Link className="font-semibold text-navy hover:text-brand hover:underline" href={item.actionHref}>
-                        {item.patientName ?? "Paciente sin nombre"}
-                      </Link>
-                    ) : (
-                      <span className="text-slate-400">{item.patientName ?? "Paciente sin nombre"}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">{item.garmentType ?? "—"}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={item.status} variant="operation" />
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-slate-700">
-                    {formatCurrency(item.totalAmount)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-emerald-700">
-                    {formatCurrency(item.depositPaid)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-amber-700">
-                    {formatCurrency(item.pendingBalance)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatClinicDate(item.updatedAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      className="inline-flex items-center gap-1 rounded-lg border border-brand/30 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand/5"
-                      href={item.actionHref}
-                    >
-                      Abrir paciente
-                      <ArrowRight className="size-3.5" aria-hidden="true" />
+        <ul className="divide-y divide-slate-100">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.patientId ? (
+                    <Link className="text-lg font-bold text-navy hover:text-brand hover:underline" href={item.actionHref}>
+                      {item.patientName ?? "Paciente sin nombre"}
                     </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  ) : (
+                    <span className="text-lg font-bold text-slate-400">{item.patientName ?? "Paciente sin nombre"}</span>
+                  )}
+                  <StatusBadge status={item.status} variant="operation" />
+                </div>
+                <p className="text-base text-slate-600">
+                  {item.garmentType ?? "Sin prenda"} · Actualizada {formatClinicDate(item.updatedAt)}
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-base tabular-nums">
+                  <span className="text-slate-700">
+                    Total <strong>{formatCurrency(item.totalAmount)}</strong>
+                  </span>
+                  <span className="text-emerald-700">
+                    Abono <strong>{formatCurrency(item.depositPaid)}</strong>
+                  </span>
+                  <span className="font-bold text-amber-800">
+                    Saldo {formatCurrency(item.pendingBalance)}
+                  </span>
+                </div>
+              </div>
+              <Link
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-5 text-base font-bold text-white transition hover:bg-brand-strong"
+                href={item.actionHref}
+              >
+                Abrir paciente
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

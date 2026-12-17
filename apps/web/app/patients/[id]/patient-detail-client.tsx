@@ -9,17 +9,12 @@ import { useRouter } from "next/navigation";
 import { formatClinicDate, formatClinicDateTime } from "@/lib/datetime";
 import { normalizeHealthInsuranceForPayload } from "@/lib/patient-health-insurance";
 import { MAX_HEALTH_INSURANCE_LENGTH } from "@/lib/patients-input";
-import {
-  PAYMENT_BANKS,
-  PAYMENT_METHODS,
-  type PaymentBank,
-  type PaymentIncomeType,
-  type PaymentMethod,
-} from "@/lib/cashbox";
+import type { PaymentBank, PaymentIncomeType, PaymentMethod } from "@/lib/cashbox";
 
 import styles from "../page.module.css";
 import { PesoInput } from "../../_components/ui/peso-input";
 import { parsePesosInput } from "@/lib/money-input";
+import { DepositPaymentFields } from "./deposit-payment-fields";
 import {
   buildNewMeasurementHref,
   DOCUMENT_TYPE_OPTIONS,
@@ -54,15 +49,6 @@ const STATUS_OPTIONS = [
   { value: "EN_PRODUCCION", label: "En producción" },
   { value: "ENTREGADO", label: "Entregado" },
   { value: "CANCELADO", label: "Cancelado" },
-];
-
-// Longer labels only on the deposit form so the caja lists keep the short Excel names.
-const DEPOSIT_INCOME_OPTIONS: ReadonlyArray<{ value: PaymentIncomeType; label: string; hint: string }> = [
-  { value: "PRIMERA_VEZ", label: "1 Vez", hint: "Abono inicial (columna $Abono del Excel)" },
-  { value: "R", label: "R", hint: "Abono de seguimiento (columna $Abono)" },
-  { value: "MEFE", label: "MEFE", hint: "Abono MEFE (columna $Abono)" },
-  { value: "RECLAMADO_PRIMERA_VEZ", label: "Reclamado 1 Vez", hint: "Pago al retirar (columna $Reclamo)" },
-  { value: "RECLAMADO_R", label: "Reclamado R", hint: "Pago al retirar (columna $Reclamo)" },
 ];
 
 function formatCurrency(value: string | number | null): string {
@@ -1123,54 +1109,14 @@ export default function PatientDetailClient({
                           El abono supera el saldo pendiente ({formatCurrency(financials.pendingBalance)}).
                         </p>
                       ) : null}
-                      <label className={styles.depositField}>
-                        Método de pago:
-                        <select
-                          className={styles.depositSelect}
-                          value={depositMethod}
-                          onChange={(e) => setDepositMethod(e.target.value as PaymentMethod)}
-                        >
-                          {PAYMENT_METHODS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {depositMethod === "TRANSFERENCIA" && (
-                        <label className={styles.depositField}>
-                          Banco / origen:
-                          <select
-                            className={styles.depositSelect}
-                            value={depositBank}
-                            onChange={(e) => setDepositBank(e.target.value as PaymentBank | "")}
-                          >
-                            <option value="">Sin especificar</option>
-                            {PAYMENT_BANKS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-                      <label className={styles.depositField}>
-                        Tipo de ingreso:
-                        <select
-                          className={styles.depositSelect}
-                          value={depositIncomeType}
-                          onChange={(e) => setDepositIncomeType(e.target.value as PaymentIncomeType)}
-                        >
-                          {DEPOSIT_INCOME_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label} — {option.hint}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <p className={styles.muted}>
-                        {DEPOSIT_INCOME_OPTIONS.find((option) => option.value === depositIncomeType)?.hint}
-                      </p>
+                      <DepositPaymentFields
+                        method={depositMethod}
+                        bank={depositBank}
+                        incomeType={depositIncomeType}
+                        onMethodChange={setDepositMethod}
+                        onBankChange={setDepositBank}
+                        onIncomeTypeChange={setDepositIncomeType}
+                      />
                       {depositError ? (
                         <p role="alert" className={`${styles.alert} ${styles["alert-error"]}`}>
                           {depositError}
